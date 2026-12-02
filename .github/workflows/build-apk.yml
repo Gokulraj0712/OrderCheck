@@ -1,13 +1,13 @@
 name: Build APK
 
 # Every push builds the APK (download it from the run's Artifacts).
-# Pushing a version tag such as v0.0.2 also publishes a GitHub Release
-# with the APK attached as OrderCheck.apk.
+# On main, if versionName in app/build.gradle has no release yet, a GitHub
+# Release v<versionName> is published with the APK attached as OrderCheck.apk.
+# Release notes come from .github/release-notes/v<versionName>.md.
 
 on:
   push:
     branches: ['**']
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -17,14 +17,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      # The Android SDK is preinstalled on GitHub's Ubuntu runners (ANDROID_HOME).
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -41,9 +41,23 @@ jobs:
           name: OrderCheck-apk
           path: OrderCheck.apk
 
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: OrderCheck.apk
-          body_path: .github/release-notes/${{ github.ref_name }}.md
+      - name: Publish release for a new version
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -oP "versionName\s+'\K[^']+" app/build.gradle)
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, nothing to publish."
+            exit 0
+          fi
+          NOTES=".github/release-notes/$TAG.md"
+          if [ ! -f "$NOTES" ]; then
+            NOTES=$(mktemp); echo "Order Check $TAG" > "$NOTES"
+          fi
+          gh release create "$TAG" OrderCheck.apk \
+            --title "Order Check $TAG" \
+            --notes-file "$NOTES" \
+            --target "$GITHUB_SHA" \
+            --latest

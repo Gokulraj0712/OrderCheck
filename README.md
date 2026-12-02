@@ -86,7 +86,9 @@ git clone https://github.com/Gokulraj0712/OrderCheck.git
 2. If asked, set **Gradle JDK** to JDK 17 or 21 (Settings → Build, Execution, Deployment → Build Tools → Gradle).
 3. **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
 
-GitHub Actions also builds the APK on every push. Pushing a tag like `v0.0.2` publishes a release with `OrderCheck.apk` attached. Release notes go in `.github/release-notes/<tag>.md`.
+GitHub Actions also builds the APK on every push.
+
+**Publishing a new version:** raise `versionCode` and `versionName` in `app/build.gradle`, add `.github/release-notes/v<versionName>.md` and a CHANGELOG entry, then push to `main`. The workflow publishes release `v<versionName>` with `OrderCheck.apk` attached.
 
 ### Project layout
 
