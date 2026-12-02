@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only listens to the Uber Driver app. canPerformGestures is NOT requested:
+     this service can read the screen but cannot tap anything.
+     isAccessibilityTool: on Android 14+ apps can mark views "accessibility data
+     sensitive", which hides their text from services without this flag. Without
+     it the service saw Uber's windows but read no text at all. -->
+
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagIncludeNotImportantViews|flagReportViewIds"
+    android:canRetrieveWindowContent="true"
+    android:isAccessibilityTool="true"
+    android:description="@string/service_description"
+    android:notificationTimeout="250"
+    android:packageNames="com.ubercab.driver" />

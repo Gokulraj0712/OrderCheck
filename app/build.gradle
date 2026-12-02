@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ca.gokul.ordercheck'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'ca.gokul.ordercheck'
+        minSdk 29
+        targetSdk 34
+        // versionCode only ever goes up (Android refuses to install a lower one over a higher one).
+        // versionName is what people see: v0.0.1 is the first public release.
+        versionCode 10
+        versionName '0.0.1'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}

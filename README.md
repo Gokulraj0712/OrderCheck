@@ -1,0 +1,113 @@
+# Order Check
+
+**Know if a delivery order is worth it before you accept.**
+
+Order Check is an Android app for gig delivery drivers. When a delivery offer pops up, it shows a floating bubble with the pay per km, your gas cost, what's left over and your hourly rate, plus a clear call: **Accept**, **OK, barely** or **Decline**.
+
+[![Latest release](https://img.shields.io/github/v/release/Gokulraj0712/OrderCheck?label=latest)](https://github.com/Gokulraj0712/OrderCheck/releases/latest)
+![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84)
+![Java](https://img.shields.io/badge/Java-17-orange)
+
+![Order Check bubble: Accept, OK and Decline](docs/screenshots/overlay-all.png)
+
+<sub>Screenshots are mockups with sample data.</sub>
+
+## Supported apps
+
+| App | Status |
+|---|---|
+| Uber Driver (Uber Eats deliveries) | ✅ Supported |
+| More gig apps (DoorDash, SkipTheDishes, Instacart…) | 🔜 Coming soon |
+
+## Features
+
+- **Offer bubble.** When an offer appears in Uber Driver, a colour-coded bubble shows over it:
+  - 🟢 **Accept**: at or above your "easy yes" $/km
+  - 🟠 **OK, barely**: above your minimum but not great
+  - 🔴 **Decline**: below your minimum $/km or minimum payout
+- **The numbers that matter.** Payout, total distance, time, gas cost, money left after gas, and $/hour.
+- **Manual checker.** Type the payout and km from any offer card and get the same verdict.
+- **Your car, your costs.** Set up your car once. City fuel use is looked up on [fueleconomy.gov](https://www.fueleconomy.gov), with built-in estimates for common delivery cars when you're offline. You can always type your own number.
+- **Your rules.** Decline below $/km, easy accept at $/km, minimum payout and gas price, all saved on your phone.
+- **Read-only.** Order Check never taps Accept or Decline for you. You stay in control.
+- **Private.** Everything stays on your phone. No account, no tracking. The only network call is the optional fuel economy lookup during setup.
+
+## How the verdict works
+
+```
+$/km   = payout ÷ total km
+gas    = total km × (L/100 km ÷ 100) × gas price
+left   = payout − gas
+$/hour = left ÷ minutes × 60
+```
+
+Defaults: decline under **$1.00/km**, easy accept at **$1.50/km**, gas **$1.40/L**.
+
+## Setup guide
+
+### 1. Install the app
+1. On your Android phone, open the [latest release](https://github.com/Gokulraj0712/OrderCheck/releases/latest) and download **OrderCheck.apk**.
+2. Tap the downloaded file. If asked, allow **Install unknown apps** for your browser or Files app.
+3. If Play Protect warns you, tap **More details → Install anyway**. (This appears for any app installed outside the Play Store.)
+
+> **Updating from an older build you made yourself?** Uninstall it first. Release builds are signed by GitHub, so Android won't install them over a copy you built in Android Studio.
+
+### 2. Set up your profile
+Open Order Check and enter your name and car (make, model, year). Pick your engine if it's listed. Fuel use fills in automatically; change it if you know your real number.
+
+### 3. Turn on auto-read
+1. On the home screen, tap **Turn on auto-read**.
+2. Find **Order Check offer reader** and switch it on.
+3. **Greyed out with "Restricted setting"?** Go to **Settings → Apps → Order Check → ⋮ (top right) → Allow restricted settings**, then try again. Android 13+ does this for every app installed outside the Play Store.
+
+### 4. Drive
+Go online in Uber Driver. When an offer pops up, the bubble appears near the top. Swipe it away or tap ✕ to hide it for that offer.
+
+### 5. Adjust your rules
+Open the menu (☰) → **Rules** to change your $/km limits, minimum payout and gas price. Update the gas price when it changes at your station.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| No bubble appears | Check auto-read is on (step 3). Some phones turn accessibility services off after an update; switch it on again. |
+| Bubble shows wrong numbers | Uber may have changed its offer card wording. [Open an issue](https://github.com/Gokulraj0712/OrderCheck/issues) with a description of the offer card. |
+| "App not installed" | Uninstall any older Order Check first, then install again. |
+
+## Build from source
+
+Requirements: Android Studio (recent), JDK 17 or 21, Android SDK 34.
+
+```bash
+git clone https://github.com/Gokulraj0712/OrderCheck.git
+```
+
+1. In Android Studio: **File → Open** and pick the `OrderCheck` folder (the one with `settings.gradle`).
+2. If asked, set **Gradle JDK** to JDK 17 or 21 (Settings → Build, Execution, Deployment → Build Tools → Gradle).
+3. **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
+
+GitHub Actions also builds the APK on every push. Pushing a tag like `v0.0.2` publishes a release with `OrderCheck.apk` attached. Release notes go in `.github/release-notes/<tag>.md`.
+
+### Project layout
+
+| File | What it does |
+|---|---|
+| `OfferParser.java` | Finds payout, km and minutes in the offer card text |
+| `Verdict.java` | Works out $/km, gas, profit and the Accept / OK / Decline call |
+| `OfferReaderService.java` | Accessibility service: reads the offer and draws the bubble |
+| `MainActivity.java` | Home screen, manual checker, side menu |
+| `RegisterActivity.java` | First-run profile and car setup |
+| `FuelEconomyApi.java` / `FuelTable.java` | Fuel use from fueleconomy.gov, with offline estimates |
+| `RulesActivity.java` / `CarActivity.java` | Rules and car settings |
+
+## Release history
+
+See [Releases](https://github.com/Gokulraj0712/OrderCheck/releases) and [CHANGELOG.md](CHANGELOG.md).
+
+| Version | Date | Notes |
+|---|---|---|
+| [v0.0.1](https://github.com/Gokulraj0712/OrderCheck/releases/tag/v0.0.1) | 2026-12-01 | First public release. Uber Driver support. |
+
+## Disclaimer
+
+Order Check is an independent personal project. It is not affiliated with, endorsed by or connected to Uber or any other delivery platform. Using third-party tools with a driver app may be against that platform's terms; use it at your own risk. Fuel and profit figures are estimates.

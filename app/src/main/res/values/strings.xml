@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Order Check</string>
+    <string name="service_label">Order Check offer reader</string>
+    <string name="service_description">Reads the payout and distance on Uber Driver delivery offers and shows an Accept / Decline bubble on top. It only reads the Uber Driver app and never taps or accepts anything for you.</string>
+</resources>
