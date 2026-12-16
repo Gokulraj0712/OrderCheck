@@ -26,14 +26,13 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Watches the Uber Driver app (read-only). When a delivery offer appears it reads
- * the payout and distance and shows a bubble on top: one glass card per offer, stacked
- * when Uber shows several matched orders at once.
+ * Watches the gig driver apps in {@link GigApps} (read-only): Uber Driver, Lyft, DoorDash,
+ * Instacart and more. When an offer appears it reads the payout and distance and shows a
+ * bubble on top: one glass card per offer, stacked when an app shows several at once.
  * It never taps, clicks or accepts anything.
  */
 public class OfferReaderService extends AccessibilityService {
 
-    static final String UBER_DRIVER = "com.ubercab.driver";
 
     private static final long SCAN_THROTTLE_MS = 300;
     private static final long HIDE_AFTER_GONE_MS = 1500;
@@ -50,6 +49,14 @@ public class OfferReaderService extends AccessibilityService {
     private long lastScan;
     private long lastSeenOffer;
     private boolean scanQueued, forgetQueued;
+    /** Apps turned off on the Apps screen; kept up to date by {@link #prefsListener}. */
+    private java.util.Set<String> appsOff = new HashSet<>();
+    /** The app the last event came from, for the event-text fallback. */
+    private GigApps.App eventApp;
+    /** The app the offers on screen came from. */
+    private GigApps.App offerApp = GigApps.UBER;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener prefsListener =
+            (p, key) -> { if (Prefs.KEY_APPS_OFF.equals(key)) appsOff = Prefs.appsOff(this); };
     private final List<String> eventLines = new ArrayList<>();
 
     /** Offers on screen now that the driver hasn't closed, in screen order. */
@@ -58,6 +65,8 @@ public class OfferReaderService extends AccessibilityService {
     private final List<String> shownKeys = new ArrayList<>();
     /** Offers closed with ✕ or a swipe (by {@link OfferParser.Offer#key()}). */
     private final Set<String> closed = new HashSet<>();
+    /** Offers already put in History while they're on screen (by key). */
+    private final Set<String> recorded = new HashSet<>();
     /** Cards opened up to show every number while several are stacked. */
     private final Set<String> expanded = new HashSet<>();
 
@@ -67,7 +76,9 @@ public class OfferReaderService extends AccessibilityService {
     /** Up too long: close what's showing so it doesn't come straight back. */
     private final Runnable hideAnyway = () -> { closed.addAll(shownKeys); hide(); };
     /** Offers gone for a while: a closed one may show again if it ever comes back. */
-    private final Runnable forgetClosed = () -> { forgetQueued = false; closed.clear(); expanded.clear(); };
+    private final Runnable forgetClosed = () -> {
+        forgetQueued = false; closed.clear(); expanded.clear(); recorded.clear();
+    };
     private final Runnable queuedScan = () -> { scanQueued = false; scan(); };
 
     /** Whether the driver has turned this service on in accessibility settings. */
@@ -75,22 +86,35 @@ public class OfferReaderService extends AccessibilityService {
         String enabled = android.provider.Settings.Secure.getString(c.getContentResolver(),
                 android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (enabled == null || enabled.isEmpty()) return false;
-        String me = new android.content.ComponentName(c, OfferReaderService.class).flattenToString();
-        for (String s : enabled.split(":")) if (s.equalsIgnoreCase(me)) return true;
+        // Compare as components: the setting may hold "pkg/.Class" or "pkg/pkg.Class".
+        android.content.ComponentName me = new android.content.ComponentName(c, OfferReaderService.class);
+        for (String s : enabled.split(":")) {
+            if (me.equals(android.content.ComponentName.unflattenFromString(s))) return true;
+        }
         return false;
     }
 
     @Override
     protected void onServiceConnected() {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        appsOff = Prefs.appsOff(this);
+        Prefs.get(this).registerOnSharedPreferenceChangeListener(prefsListener);
+    }
+
+    /** The app if it's one we read and the driver hasn't turned it off, else null. */
+    private GigApps.App watched(CharSequence pkg) {
+        GigApps.App a = GigApps.byPackage(pkg);
+        return a == null || appsOff.contains(a.pkg) ? null : a;
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         CharSequence pkg = event.getPackageName();
-        if (pkg != null && !UBER_DRIVER.contentEquals(pkg)) return;
+        GigApps.App app = watched(pkg);
+        if (pkg != null && app == null) return;
         // Text carried by the event itself, kept as a fallback in case the window tree is empty.
         if (pkg != null) {
+            eventApp = app;
             eventLines.clear();
             for (CharSequence t : event.getText()) if (t != null && t.length() > 0) eventLines.add(t.toString());
             if (event.getContentDescription() != null) eventLines.add(event.getContentDescription().toString());
@@ -110,9 +134,9 @@ public class OfferReaderService extends AccessibilityService {
         lastScan = SystemClock.uptimeMillis();
         List<String> lines = new ArrayList<>();
         StringBuilder diag = new StringBuilder();
-        boolean sawUber = false;
+        GigApps.App seen = null;
 
-        // The offer card can be its own window, so read every Uber window on screen.
+        // The offer card can be its own window, so read every window of a gig app on screen.
         List<AccessibilityWindowInfo> windows = getWindows();
         diag.append("windows: ").append(windows == null ? "null" : windows.size()).append('\n');
         if (windows != null) {
@@ -121,8 +145,9 @@ public class OfferReaderService extends AccessibilityService {
                 CharSequence p = root == null ? null : root.getPackageName();
                 diag.append(" - type ").append(w.getType()).append(' ')
                         .append(p == null ? "(no root)" : p);
-                if (p != null && UBER_DRIVER.contentEquals(p)) {
-                    sawUber = true;
+                GigApps.App app = watched(p);
+                if (app != null && (seen == null || seen == app)) {
+                    seen = app;
                     int before = lines.size();
                     collect(root, lines, 0);
                     diag.append(" → ").append(lines.size() - before).append(" lines");
@@ -130,27 +155,28 @@ public class OfferReaderService extends AccessibilityService {
                 diag.append('\n');
             }
         }
-        if (!sawUber) {
+        if (seen == null) {
             AccessibilityNodeInfo root = getRootInActiveWindow();
-            if (root != null && root.getPackageName() != null
-                    && UBER_DRIVER.contentEquals(root.getPackageName())) {
-                sawUber = true;
+            GigApps.App app = root == null ? null : watched(root.getPackageName());
+            if (app != null) {
+                seen = app;
                 collect(root, lines, 0);
-                diag.append("active window: Uber → ").append(lines.size()).append(" lines\n");
+                diag.append("active window: ").append(app.name).append(" → ").append(lines.size()).append(" lines\n");
             }
         }
-        if (lines.isEmpty() && !eventLines.isEmpty()) {
+        if (lines.isEmpty() && !eventLines.isEmpty() && eventApp != null) {
             lines.addAll(eventLines);
-            sawUber = true;
+            seen = eventApp;
             diag.append("used event text → ").append(lines.size()).append(" lines\n");
         }
-        if (!sawUber) { scheduleHide(); return; }
+        if (seen == null) { scheduleHide(); return; }
+        diag.insert(0, "app: " + seen.name + "\n");
 
         List<OfferParser.Offer> offers = OfferParser.parseAll(lines);
         saveDebug(diag, lines, offers);
 
         if (offers.isEmpty()) {
-            // Empty reads happen all the time while Uber redraws: only forget closed offers
+            // Empty reads happen all the time while an app redraws: only forget closed offers
             // when no offer is read again for a few seconds.
             if (!forgetQueued) { forgetQueued = true; main.postDelayed(forgetClosed, FORGET_CLOSED_MS); }
             scheduleHide();
@@ -159,10 +185,28 @@ public class OfferReaderService extends AccessibilityService {
         main.removeCallbacks(forgetClosed);
         forgetQueued = false;
         lastSeenOffer = SystemClock.uptimeMillis();
+        if (seen != offerApp) { offerApp = seen; shownKeys.clear(); } // redraw with the app's name
+        record(offers);
         List<OfferParser.Offer> still = new ArrayList<>();
         for (OfferParser.Offer o : offers) if (!closed.contains(o.key())) still.add(o);
         open = still;
         render(false);
+    }
+
+    /** Adds offers seen for the first time to History, with the verdict they got now. */
+    private void record(List<OfferParser.Offer> offers) {
+        List<OfferParser.Offer> fresh = new ArrayList<>();
+        for (OfferParser.Offer o : offers) if (recorded.add(o.key())) fresh.add(o);
+        if (fresh.isEmpty()) return;
+        Rules rules = Prefs.loadRules(this);
+        List<History.Entry> history = Prefs.loadHistory(this);
+        long now = System.currentTimeMillis();
+        boolean changed = false;
+        for (OfferParser.Offer o : fresh) {
+            Verdict v = Verdict.of(o.payout, o.km, o.minutes, rules);
+            if (v != null) changed |= History.add(history, History.Entry.of(now, v, offerApp.pkg));
+        }
+        if (changed) Prefs.saveHistory(this, history);
     }
 
     private void collect(AccessibilityNodeInfo node, List<String> out, int depth) {
@@ -176,7 +220,7 @@ public class OfferReaderService extends AccessibilityService {
 
     private void saveDebug(StringBuilder diag, List<String> lines, List<OfferParser.Offer> offers) {
         StringBuilder sb = new StringBuilder(diag).append("---\n");
-        if (lines.isEmpty()) sb.append("(Uber gave no readable text)\n");
+        if (lines.isEmpty()) sb.append("(the app gave no readable text)\n");
         for (String l : lines) { if (sb.length() > 3000) break; sb.append(l.replace('\n', ' ')).append('\n'); }
         StringBuilder result = new StringBuilder();
         if (offers.isEmpty()) result.append("No offer recognised on this screen");
@@ -320,8 +364,9 @@ public class OfferReaderService extends AccessibilityService {
         ilp.setMarginEnd(dp(8));
         head.addView(icon, ilp);
         head.addView(text(v.label(), compact ? 19 : 22, v.onColor(), true));
-        if (count > 1) {
-            TextView of = text((index + 1) + " of " + count, 12, (0xB3 << 24) | (v.onColor() & 0xFFFFFF), false);
+        {
+            String where = offerApp.shortName + (count > 1 ? " · " + (index + 1) + " of " + count : "");
+            TextView of = text(where, 12, (0xB3 << 24) | (v.onColor() & 0xFFFFFF), false);
             of.setPadding(dp(8), 0, 0, 0);
             head.addView(of);
         }
@@ -513,6 +558,7 @@ public class OfferReaderService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        Prefs.get(this).unregisterOnSharedPreferenceChangeListener(prefsListener);
         hide();
         super.onDestroy();
     }

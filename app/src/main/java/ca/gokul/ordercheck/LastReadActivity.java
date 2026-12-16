@@ -13,7 +13,7 @@ import android.widget.Toast;
 
 /**
  * "Last screen read", from Settings (the gear): the text the offer reader last got from
- * Uber Driver and what it made of it. Lets a driver see why a bubble was wrong or
+ * a gig app and what it made of it. Lets a driver see why a bubble was wrong or
  * missing, and copy the text into a problem report. Read-only; it only shows prefs.
  */
 public class LastReadActivity extends Activity {
@@ -58,7 +58,7 @@ public class LastReadActivity extends Activity {
         long at = p.getLong(Prefs.KEY_LAST_TIME, 0);
         if (screen.isEmpty()) {
             result.setText("Nothing read yet");
-            time.setText("Turn on auto-read, then open Uber Driver. This fills in as soon as Order Check reads a screen.");
+            time.setText("Turn on auto-read, then open your gig app. This fills in as soon as Order Check reads a screen.");
             text.setVisibility(View.GONE);
             copy.setEnabled(false);
             copy.setAlpha(0.4f);

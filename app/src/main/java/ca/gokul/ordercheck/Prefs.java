@@ -18,11 +18,33 @@ final class Prefs {
     static final String KEY_BUBBLE_Y = "bubbleY";
     /** When the gas price was last changed on the Gas price screen (ms), 0 if never. */
     static final String KEY_GAS_TIME = "gasPriceAt";
+    /** The offers the bubble showed, for History (numbers and times only; see {@link History}). */
+    static final String KEY_HISTORY = "offerHistory";
+    /** Packages of the gig apps the driver turned off on the Apps screen (all are on by default). */
+    static final String KEY_APPS_OFF = "appsOff";
 
     private Prefs() {}
 
     static SharedPreferences get(Context c) {
         return c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    static java.util.List<History.Entry> loadHistory(Context c) {
+        return History.decode(get(c).getString(KEY_HISTORY, ""));
+    }
+
+    static void saveHistory(Context c, java.util.List<History.Entry> list) {
+        get(c).edit().putString(KEY_HISTORY, History.encode(list)).apply();
+    }
+
+    static java.util.Set<String> appsOff(Context c) {
+        return new java.util.HashSet<>(get(c).getStringSet(KEY_APPS_OFF, new java.util.HashSet<>()));
+    }
+
+    static void setAppOn(Context c, String pkg, boolean on) {
+        java.util.Set<String> off = appsOff(c);
+        if (on) off.remove(pkg); else off.add(pkg);
+        get(c).edit().putStringSet(KEY_APPS_OFF, off).apply();
     }
 
     static Rules loadRules(Context c) {

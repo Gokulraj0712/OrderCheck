@@ -15,7 +15,10 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
 
     private EditText pay, km, mins;
-    private TextView verdictTitle, verdictSubtitle, gasCostText, leftOverText, perHourText, autoStatus, verdictEmpty;
+    private TextView verdictTitle, verdictSubtitle, gasCostText, leftOverText, perHourText, autoStatus;
+    private LinearLayout verdictEmpty;
+    /** What the empty card shows now, so it only animates when that changes. */
+    private String emptyState = "";
     private LinearLayout verdictCard, autoCard, verdictInner1, verdictInner2, verdictInner3;
     private Button autoButton;
     private TextView autoPill;
@@ -193,6 +196,194 @@ public class MainActivity extends Activity {
         line.addView(c, lp);
     }
 
+    // ---------- the card before there's a verdict ----------
+
+    /**
+     * Nothing typed: three example offers (one per verdict, worked out from your rules) to try.
+     * Only km: the payouts that make it OK or an Accept. Only a payout: how far you can drive.
+     * Each line is tappable and fills in the missing number.
+     */
+    private void showEmpty(double p, double k) {
+        String state = k > 0 ? "km" : p > 0 ? "pay" : "none";
+        boolean changed = !state.equals(emptyState);
+        emptyState = state;
+        verdictEmpty.removeAllViews();
+        int green = getColor(R.color.verdict_accept_bg), amber = getColor(R.color.verdict_ok_bg),
+                red = getColor(R.color.verdict_decline_bg);
+
+        if (k > 0) {
+            double ok = OfferTargets.okFrom(k, rules), accept = OfferTargets.acceptFrom(k, rules);
+            emptyTitle("For " + Fmt.km(k), "Payouts and what they get. Tap one to try it.");
+            if (ok > 0) targetRow(red, "Decline", "under " + Fmt.money(ok), null);
+            if (OfferTargets.hasOk(rules) && accept > ok) {
+                targetRow(amber, "OK, barely", Fmt.money(ok) + " to " + Fmt.money(accept - 0.01),
+                        () -> pay.setText(Fmt.number(ok, 2)));
+            }
+            targetRow(green, "Accept", Fmt.money(accept) + " or more",
+                    () -> pay.setText(Fmt.number(accept, 2)));
+        } else if (p > 0) {
+            double acceptKm = OfferTargets.acceptUpTo(p, rules), okKm = OfferTargets.okUpTo(p, rules);
+            emptyTitle("For " + Fmt.money(p), "How far you can drive for it. Tap one to try it.");
+            if (okKm == 0) {
+                targetRow(red, "Decline", "under your " + Fmt.money(rules.minPayout) + " minimum payout", null);
+            } else {
+                if (acceptKm >= 0.1) {
+                    targetRow(green, "Accept", "up to " + Fmt.km(acceptKm), () -> km.setText(Fmt.number(acceptKm, 1)));
+                }
+                if (okKm < 0) {
+                    targetRow(amber, "OK, barely", "over " + Fmt.km(acceptKm), null);
+                } else {
+                    if (okKm > acceptKm) {
+                        targetRow(amber, "OK, barely", Fmt.km(acceptKm + 0.1) + " to " + Fmt.km(okKm),
+                                () -> km.setText(Fmt.number(okKm, 1)));
+                    }
+                    targetRow(red, "Decline", "over " + Fmt.km(okKm), null);
+                }
+            }
+        } else {
+            emptyTitle("What's it worth?", "Type the payout and km from the offer card, or try one of these:");
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rlp.topMargin = dp(14);
+            verdictEmpty.addView(row, rlp);
+            double tripKm = 9.2;
+            double accept = OfferTargets.acceptFrom(tripKm, rules), ok = OfferTargets.okFrom(tripKm, rules);
+            example(row, Math.ceil(accept + 1.5), tripKm, 22);
+            if (OfferTargets.hasOk(rules) && accept - ok >= 0.2) {
+                example(row, Math.round((ok + accept) / 2 * 10) / 10.0, tripKm, 18);
+            }
+            if (ok >= 1) example(row, Math.floor(ok * 0.7 * 10) / 10.0, tripKm, 20);
+        }
+        if (changed) {
+            verdictEmpty.setAlpha(0.35f);
+            verdictEmpty.animate().alpha(1f).setDuration(220).start();
+        }
+    }
+
+    private void emptyTitle(String title, String sub) {
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextColor(getColor(R.color.text_primary));
+        t.setTextSize(19f);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        verdictEmpty.addView(t);
+        TextView s = new TextView(this);
+        s.setText(sub);
+        s.setTextColor(getColor(R.color.text_secondary));
+        s.setTextSize(13f);
+        s.setPadding(0, dp(2), 0, dp(4));
+        verdictEmpty.addView(s);
+    }
+
+    /** One target: a dot and verdict in its colour, the payout or distance on the right. */
+    private void targetRow(int color, String label, String value, Runnable fill) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), dp(11), dp(12), dp(11));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(12));
+        bg.setColor((0x1A << 24) | (color & 0xFFFFFF));
+        bg.setStroke(dp(1), (0x40 << 24) | (color & 0xFFFFFF));
+        row.setBackground(bg);
+
+        View dot = new View(this);
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        d.setColor(color);
+        dot.setBackground(d);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(10), dp(10));
+        dlp.setMarginEnd(dp(10));
+        row.addView(dot, dlp);
+        TextView l = new TextView(this);
+        l.setText(label);
+        l.setTextColor(color);
+        l.setTextSize(15f);
+        l.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        row.addView(l, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView v = new TextView(this);
+        v.setText(value);
+        v.setTextColor(getColor(R.color.text_primary));
+        v.setTextSize(15f);
+        v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        row.addView(v);
+        if (fill != null) {
+            TextView arrow = new TextView(this);
+            arrow.setText("›");
+            arrow.setTextColor(color);
+            arrow.setTextSize(20f);
+            arrow.setPadding(dp(8), 0, 0, 0);
+            row.addView(arrow);
+            ripple(row, color);
+            row.setOnClickListener(x -> fill.run());
+            row.setContentDescription(label + ", " + value + ". Tap to try it.");
+        } else {
+            row.setContentDescription(label + ", " + value);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(8);
+        verdictEmpty.addView(row, lp);
+    }
+
+    /** An example offer to try, coloured by the verdict it gets with your rules. */
+    private void example(LinearLayout parent, double payout, double tripKm, int minutes) {
+        Verdict v = Verdict.of(payout, tripKm, minutes, rules);
+        if (v == null) return;
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        c.setPadding(dp(6), dp(12), dp(6), dp(12));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(14));
+        bg.setColor((0x1A << 24) | (v.color() & 0xFFFFFF));
+        bg.setStroke(dp(1), (0x4D << 24) | (v.color() & 0xFFFFFF));
+        c.setBackground(bg);
+
+        TextView label = new TextView(this);
+        label.setText(v.call == Verdict.Call.OK ? "OK" : v.label());
+        label.setTextColor(v.color());
+        label.setTextSize(12f);
+        label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        c.addView(label);
+        TextView money = new TextView(this);
+        money.setText(Fmt.money(payout));
+        money.setTextColor(getColor(R.color.text_primary));
+        money.setTextSize(18f);
+        money.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        c.addView(money);
+        TextView trip = new TextView(this);
+        trip.setText(Fmt.km(tripKm) + " · " + Fmt.minutes(minutes));
+        trip.setTextColor(getColor(R.color.text_secondary));
+        trip.setTextSize(12f);
+        c.addView(trip);
+
+        ripple(c, v.color());
+        c.setContentDescription("Try " + Fmt.money(payout) + " for " + Fmt.km(tripKm) + ": " + v.label());
+        c.setOnClickListener(x -> {
+            pay.setText(Fmt.number(payout, 2));
+            km.setText(Fmt.number(tripKm, 1));
+            mins.setText(String.valueOf(minutes));
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        if (parent.getChildCount() > 0) lp.setMarginStart(dp(8));
+        parent.addView(c, lp);
+    }
+
+    private void ripple(View v, int color) {
+        android.graphics.drawable.GradientDrawable mask = new android.graphics.drawable.GradientDrawable();
+        mask.setCornerRadius(dp(14));
+        mask.setColor(0xFFFFFFFF);
+        v.setForeground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf((0x40 << 24) | (color & 0xFFFFFF)), null, mask));
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
     private void setVerdictInnerBg(int resId) {
         int pL = verdictInner1.getPaddingLeft();
         int pT = verdictInner1.getPaddingTop();
@@ -212,6 +403,7 @@ public class MainActivity extends Activity {
         if (v == null) {
             verdictCard.setVisibility(View.GONE);
             verdictEmpty.setVisibility(View.VISIBLE);
+            showEmpty(p, k);
             placeCard.setVisibility(View.GONE);
             shownCall = null;
             return;
@@ -219,6 +411,7 @@ public class MainActivity extends Activity {
 
         verdictCard.setVisibility(View.VISIBLE);
         verdictEmpty.setVisibility(View.GONE);
+        emptyState = "";
         // A new verdict pops in; the same one just updates its numbers.
         if (v.call != shownCall) {
             Motion.pop(verdictCard);

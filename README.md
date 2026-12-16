@@ -16,16 +16,26 @@ Order Check is an Android app for gig delivery drivers. When a delivery offer po
 
 | App | Status |
 |---|---|
-| Uber Driver (Uber Eats deliveries) | ✅ Supported |
-| More gig apps (DoorDash, SkipTheDishes, Instacart…) | 🔜 Coming soon |
+| Uber Driver (rides and Uber Eats deliveries) | ✅ Supported, tested on real offers |
+| Lyft Driver | 🧪 New: reads offers, not yet tested on real offers |
+| DoorDash Dasher | 🧪 New: reads offers, not yet tested on real offers |
+| Instacart Shopper | 🧪 New: reads offers, not yet tested on real offers |
+| Hopp Driver | 🧪 New: reads offers, not yet tested on real offers |
+| Skip courier (SkipTheDishes) | 🧪 New: reads offers, not yet tested on real offers |
+| Spark Driver | 🧪 New: reads offers, not yet tested on real offers |
+| Grubhub for Drivers | 🧪 New: reads offers, not yet tested on real offers |
+
+Amazon Flex isn't supported: it offers blocks of hours, not trips with a distance, so $/km doesn't apply.
 
 ## Features
 
-- **Offer bubble.** When an offer appears in Uber Driver, a card shows over it with the verdict and $/km in a coloured header, then the money left after gas, a small $/km scale and how far the offer is from the next verdict. If Uber shows several matched orders, you get one card each, stacked, with the best one tagged:
+- **Offer bubble.** When an offer appears in one of your gig apps, a card shows over it with the verdict and $/km in a coloured header, then the money left after gas, a small $/km scale and how far the offer is from the next verdict. If the app shows several offers at once, you get one card each, stacked, with the best one tagged:
   - 🟢 **Accept**: at or above your "easy yes" $/km
   - 🟠 **OK, barely**: above your minimum but not great
   - 🔴 **Decline**: below your minimum $/km or minimum payout
 - **The numbers that matter.** Payout, total distance, time, gas cost, money left after gas, and $/hour.
+- **History.** Every offer the bubble showed, grouped by day, with how many were Accept, OK or Decline and your average $/km for today, 7 days, 30 days or all. Only the numbers and the time are kept, on your phone.
+- **Works with your gig apps.** Uber Driver (rides and Uber Eats), Lyft, DoorDash, Instacart, Hopp, Skip, Spark and Grubhub. Turn any of them off in Settings → Apps.
 - **Manual checker.** Type the payout and km from any offer card and get the same verdict.
 - **Your car, your costs.** Set up your car once. City fuel use is looked up on [fueleconomy.gov](https://www.fueleconomy.gov), with built-in estimates for common delivery cars when you're offline. You can always type your own number.
 - **Your rules.** Decline below $/km, easy accept at $/km and minimum payout, all saved on your phone.
@@ -64,7 +74,7 @@ Open Order Check and enter your name and car (make, model, year). Pick your engi
 3. **Greyed out with "Restricted setting"?** Go to **Settings → Apps → Order Check → ⋮ (top right) → Allow restricted settings**, then try again. Android 13+ does this for every app installed outside the Play Store.
 
 ### 4. Drive
-Go online in Uber Driver. When an offer pops up, the bubble appears near the top. Swipe a card away or tap its ✕ to close that offer; it stays closed while the offer is on screen. With several offers, tap a card to see all its numbers.
+Go online in your gig app. When an offer pops up, the bubble appears near the top. Swipe a card away or tap its ✕ to close that offer; it stays closed while the offer is on screen. With several offers, tap a card to see all its numbers.
 
 ### 5. Adjust your rules
 Tap the gear (⚙) at the top right → **Rules** to change your $/km limits and minimum payout. Drag the dot on the scale to see what any $/km would get. Tap the gear → **Gas price** when the price changes at your station.
@@ -74,7 +84,7 @@ Tap the gear (⚙) at the top right → **Rules** to change your $/km limits and
 | Problem | Fix |
 |---|---|
 | No bubble appears | Check auto-read is on (step 3). Some phones turn accessibility services off after an update; switch it on again. |
-| Bubble shows wrong numbers, or no bubble on an offer | Uber may have changed its offer card wording. Tap the gear (⚙) → **Last screen read** to see what Order Check read. Tap **Copy**, remove any names and addresses, and paste it into a [new issue](https://github.com/Gokulraj0712/OrderCheck/issues). |
+| Bubble shows wrong numbers, or no bubble on an offer | The app may have changed its offer card wording, or it may be new to Order Check. Tap the gear (⚙) → **Last screen read** to see what Order Check read. Tap **Copy**, remove any names and addresses, and paste it into a [new issue](https://github.com/Gokulraj0712/OrderCheck/issues). |
 | "App not installed" | Uninstall any older Order Check first, then install again. |
 
 ## Build from source
@@ -103,6 +113,8 @@ GitHub Actions also runs the unit tests and builds the APK on every push. To run
 |---|---|
 | `OfferParser.java` | Finds payout, km and minutes in the offer card text |
 | `Verdict.java` | Works out $/km, gas, profit and the Accept / OK / Decline call |
+| `GigApps.java`, `AppsActivity.java` | The gig apps Order Check reads, and the Apps screen |
+| `History.java`, `HistoryActivity.java` | Saved offers and the History screen |
 | `OfferReaderService.java`, `BubbleScale.java` | Accessibility service: reads the offers and draws the bubble |
 | `MainActivity.java` | Home screen and manual checker; the gear opens Settings |
 | `SettingsActivity.java` | Settings: tiles for profile, car, gas price, rules, auto-read, last screen read, about |
@@ -114,6 +126,7 @@ GitHub Actions also runs the unit tests and builds the APK on every push. To run
 | `GasPriceActivity.java`, `GasPrice.java` | Gas price screen and its maths |
 | `NumberStepper.java`, `Motion.java` | The shared − / + number control, and the shared animations |
 | `RuleScaleView.java`, `RulesScale.java`, `FuelUse.java` | The $/km scale on Rules and Home, and the maths for Rules and Car |
+| `OfferTargets.java` | The payouts and distances shown on Home before the verdict |
 | `OfferHint.java` | The "$x more and it's an Accept" line under the home verdict |
 | `LastReadActivity.java` | "Last screen read": what the offer reader saw last |
 | `Rules.java` / `Prefs.java` / `Fmt.java` | Your rules, how they're saved on the phone, number formatting |
@@ -128,4 +141,4 @@ See [Releases](https://github.com/Gokulraj0712/OrderCheck/releases) and [CHANGEL
 
 ## Disclaimer
 
-Order Check is an independent personal project. It is not affiliated with, endorsed by or connected to Uber or any other delivery platform. Using third-party tools with a driver app may be against that platform's terms; use it at your own risk. Fuel and profit figures are estimates.
+Order Check is an independent personal project. It is not affiliated with, endorsed by or connected to Uber, Lyft, DoorDash, Instacart, Hopp, SkipTheDishes, Walmart, Grubhub or any other delivery platform. Using third-party tools with a driver app may be against that platform's terms; use it at your own risk. Fuel and profit figures are estimates.

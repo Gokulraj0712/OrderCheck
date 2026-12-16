@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the offer reader saw last: helps report it when Uber changes its offer card. -->
+<!-- What the offer reader saw last: helps report it when an app changes its offer card. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -75,7 +75,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="This is the text Order Check read from Uber Driver, so you can see why a bubble showed wrong numbers or didn't show. It stays on this phone and is replaced on every read."
+            android:text="This is the text Order Check last read from a gig app, so you can see why a bubble showed wrong numbers or didn't show. It stays on this phone and is replaced on every read."
             android:textColor="@color/text_secondary"
             android:textSize="13sp"
             android:lineSpacingExtra="2dp" />

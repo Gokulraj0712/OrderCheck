@@ -7,7 +7,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Pulls payout, distance and time out of the text on an Uber Driver offer card.
+ * Pulls payout, distance and time out of the text on a gig app's offer card (Uber Driver,
+ * Lyft, DoorDash, Instacart and the others in {@link GigApps}).
  * Pure Java so it can be unit-tested off the phone.
  *
  * Typical card text (wording varies by version and region):
@@ -36,18 +37,24 @@ public final class OfferParser {
         }
     }
 
-    private static final Pattern MONEY = Pattern.compile("(?<![+\\d.])(?:CA)?\\$\\s?(\\d{1,3}(?:[.,]\\d{1,2})?)");
+    // Not "+$2.00" (a bonus) and not "$32.40/hr" (an hourly rate).
+    private static final Pattern MONEY = Pattern.compile("(?<![+\\d.])(?:CA)?\\$\\s?(\\d{1,3}(?:[.,]\\d{1,2})?)(?![\\d.,]*\\s?/)");
     // Some regions use mi, some km. The screen recording shows "6.3 km".
     private static final Pattern KM = Pattern.compile("(\\d{1,3}(?:[.,]\\d{1,2})?)\\s?km\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern MI = Pattern.compile("(\\d{1,3}(?:[.,]\\d{1,2})?)\\s?mi\\b", Pattern.CASE_INSENSITIVE);
     // Time format in the recording is "21 min"
     private static final Pattern MIN = Pattern.compile("(\\d{1,3})\\s?min", Pattern.CASE_INSENSITIVE);
+    // Longer trips and Instacart batches: "1 hr 5 min", "1h 5min", "2 hr". Turned into minutes first.
+    private static final Pattern HR_MIN = Pattern.compile(
+            "(?<![\\d.])(\\d{1,2})\\s?(?:h|hr|hrs|hour|hours)\\.?\\s*(\\d{1,2})\\s?min", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HR = Pattern.compile(
+            "(?<![\\d.])(\\d{1,2})\\s?(?:hr|hrs|hour|hours)\\b", Pattern.CASE_INSENSITIVE);
 
     // A pickup or drop-off leg: "Pickup", "Pick up", "Dropoff", "Drop-off", "Drop off".
     private static final Pattern LEG = Pattern.compile("\\b(pick[\\s-]?up|drop[\\s-]?off)\\b", Pattern.CASE_INSENSITIVE);
 
     // Extra money on a card that isn't the payout.
-    private static final Pattern EXTRA = Pattern.compile("\\b(tip|bonus|surge|boost|promo)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EXTRA = Pattern.compile("\\b(tip|bonus|surge|boost|promo|peak)", Pattern.CASE_INSENSITIVE);
 
     // The offer's buttons. Not always readable: the newer card's big Accept button can
     // be missing from the node tree, so a card can also be recognised by its numbers.
@@ -70,6 +77,7 @@ public final class OfferParser {
      * A $ amount and a distance alone (an earnings or trip history screen) is not enough.
      */
     public static Offer parse(List<String> lines) {
+        lines = normalize(lines);
         StringBuilder all = new StringBuilder();
         for (String l : lines) all.append(l).append('\n');
         boolean hasButton = OFFER_BUTTON.matcher(all).find();
@@ -106,16 +114,19 @@ public final class OfferParser {
      * Every offer on the screen, in screen order. Uber can show several matched orders at once,
      * one card under the other. The text is split into cards wherever a new $ amount starts after
      * a card already has its payout and distance. Each card must have its own payout, distance and
-     * time to count; if fewer than two different cards do, the whole screen is read as one offer,
+     * a time or Accept button to count; if fewer than two different cards do, the whole screen is read as one offer,
      * the same as {@link #parse}. Empty when there's no offer.
      */
     public static List<Offer> parseAll(List<String> lines) {
+        lines = normalize(lines);
         List<Offer> out = new ArrayList<>();
         List<List<String>> cards = splitCards(lines);
         if (cards.size() >= 2) {
             for (List<String> card : cards) {
+                // Its own payout and distance, and a time or its own Accept button
+                // (DoorDash shows "Deliver by 7:45 PM", not minutes).
                 if (linesWith(card, MONEY).isEmpty() || linesWith(card, KM, MI).isEmpty()
-                        || linesWith(card, MIN).isEmpty()) continue;
+                        || (linesWith(card, MIN).isEmpty() && linesWith(card, OFFER_BUTTON).isEmpty())) continue;
                 Offer o = parse(card);
                 if (o == null) continue;
                 boolean seen = false;
@@ -127,6 +138,28 @@ public final class OfferParser {
         out.clear();
         Offer one = parse(lines);
         if (one != null) out.add(one);
+        return out;
+    }
+
+    /** Writes hours as minutes ("1 hr 5 min" → "65 min", "2 hr" → "120 min") so MIN reads them. */
+    static List<String> normalize(List<String> lines) {
+        List<String> out = new ArrayList<>(lines.size());
+        for (String line : lines) {
+            if (line == null) continue;
+            StringBuffer sb = new StringBuffer();
+            Matcher m = HR_MIN.matcher(line);
+            while (m.find()) {
+                int minutes = Integer.parseInt(m.group(1)) * 60 + Integer.parseInt(m.group(2));
+                m.appendReplacement(sb, minutes + " min");
+            }
+            m.appendTail(sb);
+            String s = sb.toString();
+            sb = new StringBuffer();
+            m = HR.matcher(s);
+            while (m.find()) m.appendReplacement(sb, (Integer.parseInt(m.group(1)) * 60) + " min");
+            m.appendTail(sb);
+            out.add(sb.toString());
+        }
         return out;
     }
 

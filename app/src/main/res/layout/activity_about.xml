@@ -88,7 +88,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:lineSpacingExtra="2dp"
-                android:text="Order Check helps delivery drivers decide fast. When an offer pops up in Uber Driver, it shows $/km, gas cost, money left and $/hour, with a clear verdict."
+                android:text="Order Check helps delivery drivers decide fast. When an offer pops up in Uber, Lyft, DoorDash, Instacart or another gig app, it shows $/km, gas cost, money left and $/hour, with a clear verdict."
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
@@ -320,7 +320,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:gravity="center"
-            android:text="Order Check is not made by or linked to Uber."
+            android:text="Order Check is not made by or linked to Uber, Lyft, DoorDash, Instacart or any other gig company."
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
     </LinearLayout>

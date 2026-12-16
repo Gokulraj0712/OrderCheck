@@ -4,6 +4,11 @@ All notable changes to Order Check are listed here. Versions follow [Semantic Ve
 
 ## [Unreleased]
 
+### Added
+- **More gig apps.** Besides Uber Driver, Order Check now reads offers in Lyft Driver, DoorDash Dasher, Instacart Shopper, Hopp Driver, Skip courier, Spark Driver and Grubhub for Drivers. The bubble and History say which app an offer came from. Settings → **Apps** turns each one on or off and shows which are on your phone.
+- Offers that show "1 hr 5 min" are read as 65 minutes, and an hourly rate like "$32.40/hr" is no longer taken for the payout.
+- **History** (Settings → History): every offer the bubble showed, grouped by day, with the Accept / OK / Decline split, average $/km, average payout and total km for today, the last 7 or 30 days, or all. Only the numbers and the time are saved, on your phone. Clear it any time.
+
 ### Fixed
 - Tapping ✕ on the bubble now keeps it closed. Before, it could come straight back while Uber redrew the screen or updated the trip time.
 - Offers that list pickup and drop-off distances separately, with no total, now add the two up. Before, only the longer leg was used, so $/km looked better than it was.
@@ -12,6 +17,7 @@ All notable changes to Order Check are listed here. Versions follow [Semantic Ve
 - Setup no longer says "No internet" when fueleconomy.gov itself is down (for example for maintenance). It now says the site isn't answering, and uses the built-in estimate.
 
 ### Changed
+- Home's empty verdict card is now useful: try one of three example offers, or type just the km to see the payouts that make it OK or an Accept, or just the payout to see how far you can drive for it. Tap a line to fill in the missing number.
 - New bubble: the verdict and $/km sit in a green, amber or red header you can read at a glance; below it, on a dark card, the money left after gas in big numbers, a small $/km scale and a line like "$1.30 more and it's an Accept".
 - When Uber shows several matched orders, the bubble shows each one as its own card, stacked, with the best $/km tagged. Close one to see the next.
 - The side menu is gone. A gear at the top right opens a new **Settings** screen: colourful tiles with icons for your profile, rules, car, auto-read, last screen read and about.

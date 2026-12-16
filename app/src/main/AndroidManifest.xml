@@ -5,6 +5,18 @@
     <!-- Only the registration screen uses it, to look up fuel use on fueleconomy.gov -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- The gig apps in GigApps.java, so the Apps screen can say which are on this phone. -->
+    <queries>
+        <package android:name="com.ubercab.driver" />
+        <package android:name="com.lyft.android.driver" />
+        <package android:name="com.doordash.driverapp" />
+        <package android:name="com.instacart.shopper" />
+        <package android:name="ee.hopp.driver" />
+        <package android:name="com.delco.courier" />
+        <package android:name="com.walmart.sparkdriver" />
+        <package android:name="com.grubhub.driver" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_launcher"
@@ -58,8 +70,16 @@
             android:name=".LastReadActivity"
             android:exported="false" />
 
-        <!-- Reads the Uber Driver offer card (read-only) and shows the verdict bubble.
-             It never clicks or taps anything in the Uber app. -->
+        <activity
+            android:name=".HistoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AppsActivity"
+            android:exported="false" />
+
+        <!-- Reads offer cards in the gig driver apps (read-only) and shows the verdict bubble.
+             It never clicks or taps anything in those apps. -->
         <service
             android:name=".OfferReaderService"
             android:exported="false"

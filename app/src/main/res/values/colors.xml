@@ -17,6 +17,8 @@
     <color name="tile_car">#38D6BE</color>
     <color name="tile_autoread">#6FE3B4</color>
     <color name="tile_lastread">#C49AFF</color>
+    <color name="tile_history">#F9A8D4</color>
+    <color name="tile_apps">#BEF264</color>
     <color name="tile_about">#7DD3FC</color>
 
     <!-- Fuel use ratings on Car: very thrifty .. very thirsty -->

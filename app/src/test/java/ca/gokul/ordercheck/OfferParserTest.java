@@ -235,4 +235,65 @@ public class OfferParserTest {
         assertEquals(parse("$6.26", "21 min", "6.3 km", "Accept").key(),
                 parse("$6.26", "22 min", "6.3 km", "Accept").key());
     }
+
+    // ---------- other gig apps (made-up text in the shape of each app's card) ----------
+
+    private static final double MI = 1.609344;
+
+    @Test public void lyft_milesAndPickupLeg() {
+        assertOffer(parse("Lyft", "$14.20", "est. 24 min · 9.6 mi", "Pickup 4 min (1.1 mi)", "Accept"),
+                14.20, 9.6 * MI, 24);
+    }
+
+    @Test public void doordash_guaranteedMilesNoMinutes() {
+        assertOffer(parse("$7.50", "Guaranteed (incl. tips)", "4.2 mi", "Deliver by 12:30 PM", "Accept", "Decline"),
+                7.50, 4.2 * MI, 0);
+    }
+
+    @Test public void doordash_km() {
+        assertOffer(parse("$9.25", "Guaranteed (incl. tips)", "6.8 km", "Deliver by 7:45 PM", "Accept"),
+                9.25, 6.8, 0);
+    }
+
+    @Test public void instacart_batchWithHoursAndPeakPay() {
+        assertOffer(parse("$24.80", "Batch earnings", "Peak pay $2.00", "1 hr 5 min", "12.3 km",
+                "Shop and deliver · 18 items", "Accept batch"),
+                24.80, 12.3, 65);
+    }
+
+    @Test public void hopp_minutesAndKmOnOneLine() {
+        assertOffer(parse("Hopp", "$11.60", "14 min · 7.9 km", "Accept"), 11.60, 7.9, 14);
+    }
+
+    @Test public void skip_estimatedMinutes() {
+        assertOffer(parse("$8.15", "Est. 22 min", "5.4 km", "Accept"), 8.15, 5.4, 22);
+    }
+
+    @Test public void hourlyRate_isNotThePayout() {
+        assertOffer(parse("$12.00", "$32.40/hr est.", "22 min", "8.0 km", "Accept"), 12.00, 8.0, 22);
+        assertOffer(parse("$12.00", "$32.40 / hr", "22 min", "8.0 km", "Accept"), 12.00, 8.0, 22);
+    }
+
+    @Test public void hours_becomeMinutes() {
+        assertEquals(Arrays.asList("65 min", "120 min · 30 km", "90 min", "$32.40/hr"),
+                OfferParser.normalize(Arrays.asList("1 hr 5 min", "2 hr · 30 km", "1h 30min", "$32.40/hr")));
+    }
+
+    @Test public void parseAll_twoInstacartBatches() {
+        java.util.List<OfferParser.Offer> o = all(
+                "$24.80", "Batch earnings", "1 hr 5 min", "12.3 km", "Accept batch",
+                "$16.40", "Batch earnings", "45 min", "7.1 km", "Accept batch");
+        assertEquals(2, o.size());
+        assertOffer(o.get(0), 24.80, 12.3, 65);
+        assertOffer(o.get(1), 16.40, 7.1, 45);
+    }
+
+    @Test public void parseAll_twoDoorDashCards_noMinutes() {
+        java.util.List<OfferParser.Offer> o = all(
+                "$9.25", "Guaranteed (incl. tips)", "6.8 km", "Deliver by 7:45 PM", "Accept",
+                "$13.40", "Guaranteed (incl. tips)", "7.1 km", "Deliver by 8:10 PM", "Accept");
+        assertEquals(2, o.size());
+        assertOffer(o.get(0), 9.25, 6.8, 0);
+        assertOffer(o.get(1), 13.40, 7.1, 0);
+    }
 }

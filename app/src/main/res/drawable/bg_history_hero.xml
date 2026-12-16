@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The top card on History: its colour fading into glass, with an edge in the same colour. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#38F9A8D4" android:endColor="#0FFFFFFF" />
+    <stroke android:width="1dp" android:color="#4DF9A8D4" />
+    <corners android:radius="24dp" />
+</shape>

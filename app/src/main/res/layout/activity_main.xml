@@ -144,7 +144,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Turn it on and offers in Uber Driver get a bubble with the verdict."
+                android:text="Turn it on and offers in Uber, Lyft, DoorDash and your other gig apps get a bubble with the verdict."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -457,17 +457,16 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
-        <TextView
+        <!-- Before there's a verdict: examples to try, or what it takes for the km or payout
+             typed so far. Filled in code (showEmpty). -->
+        <LinearLayout
             android:id="@+id/verdictEmpty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:background="@drawable/bg_input"
-            android:padding="22dp"
-            android:text="Type the payout and km from the offer card to see the verdict."
-            android:textColor="@color/text_secondary"
-            android:textSize="15sp"
-            android:textAlignment="center"
+            android:orientation="vertical"
+            android:padding="18dp"
             android:visibility="gone" />
 
         <Button
