@@ -1,0 +1,179 @@
+package ca.gokul.ordercheck;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+
+import java.util.Arrays;
+
+import org.junit.Test;
+
+/** Offer card text below is made up. Never paste real card text, addresses or names here. */
+public class OfferParserTest {
+
+    private static final double D = 0.001;
+
+    private static OfferParser.Offer parse(String... lines) {
+        return OfferParser.parse(Arrays.asList(lines));
+    }
+
+    private static void assertOffer(OfferParser.Offer o, double payout, double km, double minutes) {
+        assertNotNull("expected an offer", o);
+        assertEquals("payout", payout, o.payout, D);
+        assertEquals("km", km, o.km, D);
+        assertEquals("minutes", minutes, o.minutes, D);
+    }
+
+    // ---------- layouts ----------
+
+    @Test public void classicCard_totalLineWins() {
+        assertOffer(parse("Delivery", "$8.45", "Includes expected tip",
+                "27 min (9.8 km) total", "Pickup", "2.1 km", "Dropoff", "7.7 km", "Accept"),
+                8.45, 9.8, 27);
+    }
+
+    @Test public void newerCard_bareDistanceAndTime() {
+        assertOffer(parse("Delivery", "Sample Diner", "$6.26", "includes expected tip", "21 min", "6.3 km"),
+                6.26, 6.3, 21);
+    }
+
+    @Test public void eventTextOnly_singleLine() {
+        assertOffer(parse("Delivery $7.10 includes expected tip 18 min 5.0 km"), 7.10, 5.0, 18);
+    }
+
+    // ---------- distance legs ----------
+
+    @Test public void labelledLegsWithoutTotal_areAddedUp() {
+        assertOffer(parse("Delivery", "$9.00", "Pickup 2.1 km", "Dropoff 7.7 km", "Accept"),
+                9.00, 9.8, 0);
+    }
+
+    @Test public void labelOnLineBefore_countsAsLeg() {
+        assertOffer(parse("Delivery", "$9.00", "Pick up", "2.5 km", "Drop-off", "4.0 km", "Accept"),
+                9.00, 6.5, 0);
+    }
+
+    @Test public void legMinutes_areAddedUp() {
+        assertOffer(parse("Delivery", "$9.00", "Pickup 6 min (2.0 km)", "Drop off 14 min (5.0 km)"),
+                9.00, 7.0, 20);
+    }
+
+    @Test public void legsPlusUnlabelledTotal_usesTotal() {
+        // 2.1 + 4.2 = 6.3: the biggest value is the sum of the rest, so it is the total.
+        assertOffer(parse("Delivery", "$8.00", "Pickup 2.1 km", "Dropoff 4.2 km", "6.3 km", "Accept"),
+                8.00, 6.3, 0);
+    }
+
+    @Test public void oneLabelledLeg_usesBiggestValue() {
+        // Only "how far to the restaurant" is labelled; the bare 6.3 km is the trip.
+        assertOffer(parse("Delivery", "$6.26", "Pickup 1.2 km away", "21 min", "6.3 km"),
+                6.26, 6.3, 21);
+    }
+
+    @Test public void unlabelledValues_useBiggest() {
+        assertOffer(parse("Delivery", "$6.26", "21 min", "1.5 km", "6.3 km"), 6.26, 6.3, 21);
+    }
+
+    // ---------- units and number formats ----------
+
+    @Test public void miles_areConvertedToKm() {
+        assertOffer(parse("Delivery", "$10.00", "25 min (5.0 mi) total"), 10.00, 8.04672, 25);
+    }
+
+    @Test public void kmPreferredOverMiles() {
+        assertOffer(parse("Delivery", "$10.00", "5.0 km", "3.1 mi", "Accept"), 10.00, 5.0, 0);
+    }
+
+    @Test public void commaDecimals() {
+        assertOffer(parse("Delivery", "$8,45", "21 min", "6,3 km"), 8.45, 6.3, 21);
+    }
+
+    @Test public void canadianDollarPrefix() {
+        assertOffer(parse("Delivery", "CA$12.40", "30 min", "9.0 km"), 12.40, 9.0, 30);
+    }
+
+    @Test public void kmWithoutSpace() {
+        assertOffer(parse("Delivery", "$5.00", "12min", "4.2km"), 5.00, 4.2, 12);
+    }
+
+    @Test public void wholeDollarPayout() {
+        assertOffer(parse("Delivery", "$9", "20 min", "6 km"), 9.0, 6.0, 20);
+    }
+
+    // ---------- payout ----------
+
+    @Test public void payout_isLargestPlainAmount() {
+        assertOffer(parse("Delivery", "$4.50 base", "$2.00 tip", "$6.50", "20 min", "6.0 km"),
+                6.50, 6.0, 20);
+    }
+
+    @Test public void payout_ignoresPlusBonus() {
+        assertOffer(parse("Delivery", "$6.00", "+$12.00 boost", "20 min", "6.0 km"), 6.00, 6.0, 20);
+    }
+
+    @Test public void payout_ignoresAmountsOf300OrMore() {
+        assertOffer(parse("Delivery", "$7.25", "$450.00 this week", "20 min", "6.0 km"), 7.25, 6.0, 20);
+    }
+
+    // ---------- not an offer ----------
+
+    @Test public void noOfferWords_returnsNull() {
+        assertNull(parse("Good evening", "$8.00", "Earnings"));
+    }
+
+    @Test public void noAmount_returnsNull() {
+        assertNull(parse("Delivery", "21 min", "6.3 km"));
+    }
+
+    @Test public void noDistance_returnsNull() {
+        assertNull(parse("Delivery", "$6.26", "21 min"));
+    }
+
+    @Test public void emptyScreen_returnsNull() {
+        assertNull(parse());
+    }
+
+    @Test public void missingTime_isZeroWhenButtonShows() {
+        assertOffer(parse("Delivery", "$6.26", "6.3 km", "Accept"), 6.26, 6.3, 0);
+    }
+
+    // ---------- telling offers from other screens ----------
+
+    @Test public void amountAndDistanceWithoutTimeOrButton_isNotAnOffer() {
+        // Trip history: "Delivery", an amount and a distance, but no time and no button.
+        assertNull(parse("Trip history", "Delivery", "7:42 PM", "$8.45", "6.3 km"));
+    }
+
+    @Test public void numbersFarApart_isNotAnOffer() {
+        assertNull(parse("$45.20", "Today", "a", "b", "c", "d", "e", "f", "g", "Online 21 min", "6.3 km"));
+    }
+
+    @Test public void earningsPillBehindCard_isNotThePayout() {
+        // Today's earnings on the map are bigger than the offer: the card's amount wins.
+        assertOffer(parse("$45.20", "Today's earnings", "a", "b", "c", "d", "e", "f",
+                        "Delivery", "$6.26", "includes expected tip", "21 min", "6.3 km"),
+                6.26, 6.3, 21);
+    }
+
+    @Test public void button_allowsNumbersFarApart() {
+        assertOffer(parse("$9.50", "a", "b", "c", "d", "e", "f", "g", "21 min", "6.3 km", "Accept"),
+                9.50, 6.3, 21);
+    }
+
+    @Test public void matchButton_counts() {
+        assertOffer(parse("$9.50", "6.3 km", "Match"), 9.50, 6.3, 0);
+    }
+
+    @Test public void acceptanceRate_isNotAButton() {
+        assertNull(parse("Acceptance rate 92%", "$9.50", "6.3 km"));
+    }
+
+    // ---------- signature ----------
+
+    @Test public void signature_isStableForSameOffer() {
+        OfferParser.Offer a = parse("Delivery", "$6.26", "21 min", "6.3 km");
+        OfferParser.Offer b = parse("Delivery", "Another line", "$6.26", "21 min", "6.3 km");
+        assertEquals("6.26|6.30|21", a.signature());
+        assertEquals(a.signature(), b.signature());
+    }
+}

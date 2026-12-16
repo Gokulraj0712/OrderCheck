@@ -9,8 +9,6 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import java.util.Locale;
-
 /** The registered car and its fuel use, opened from the side menu. */
 public class CarActivity extends Activity {
 
@@ -47,7 +45,7 @@ public class CarActivity extends Activity {
         carTrim.setText(p.trim);
         carTrim.setVisibility(p.trim.isEmpty() ? View.GONE : View.VISIBLE);
         loading = true;
-        litres.setText(String.format(Locale.ROOT, "%.1f", Rules.load(this).litresPer100));
+        litres.setText(Fmt.number(Prefs.loadRules(this).litresPer100, 1));
         loading = false;
     }
 
@@ -57,8 +55,8 @@ public class CarActivity extends Activity {
         try { l = Double.parseDouble(litres.getText().toString().trim().replace(',', '.')); }
         catch (NumberFormatException e) { return; }
         if (l <= 0) return;
-        Rules r = Rules.load(this);
+        Rules r = Prefs.loadRules(this);
         r.litresPer100 = (float) l;
-        r.save(this);
+        Prefs.saveRules(this, r);
     }
 }

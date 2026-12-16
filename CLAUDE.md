@@ -8,27 +8,29 @@ Repo: https://github.com/Gokulraj0712/OrderCheck (branch `main`).
 
 - **Java only, no Kotlin.** minSdk 29, compileSdk 34 (targetSdk 34), Gradle 8.7, AGP 8.5.2. Java source/target 17.
 - **OfferReaderService is read-only.** It is an accessibility service for `com.ubercab.driver` that reads text and draws an overlay. It must never tap, click or accept anything. Never add gestures, `performAction`, `dispatchGesture`, `canPerformGestures`, or any auto-accept.
-- **Keep `OfferParser` and `Verdict` pure Java**, with no `android.*` imports, so they can be unit-tested on the JVM. (`FuelTable` is pure Java too; keep it that way.)
+- **Keep `OfferParser` and `Verdict` pure Java**, with no `android.*` imports, so they can be unit-tested on the JVM. The same goes for what they use (`Rules`, `Fmt`) and for `FuelTable`. Android storage goes in `Prefs`.
+- **Format numbers with `Fmt`**, never `String.format` with a locale at the call site. Input boxes only accept `.` or `,`, so everything uses one format (`Locale.ROOT`).
 - **Never commit real Uber screenshots, addresses or customer details.** Images in `docs/screenshots` are mockups with sample data. Test fixtures for the parser must use made-up offer text.
 - **Never hard-code the version.** The home screen reads `versionName` from the build via `PackageManager`.
-- **Build and test after every change.** Run `assembleDebug` (and the unit tests, once they exist) and fix errors before saying something is done.
+- **Build and test after every change.** Run `testDebugUnitTest` and `assembleDebug` and fix errors before saying something is done.
 - **Commits are signed** with the owner's SSH key (git config handles it; don't pass flags to bypass signing). Use clear commit messages. **Ask before pushing to `main`.** A push to `main` can publish a release.
 
 ## Building
 
-There is **no `gradlew`** in the repo (only `gradle/wrapper/gradle-wrapper.properties`). Locally, use the cached Gradle 8.7 and JDK 21. The Android SDK is at `%LOCALAPPDATA%\Android\Sdk` and there is no `local.properties`, so set `ANDROID_HOME`.
+Use the Gradle wrapper (`gradlew`, Gradle 8.7) with JDK 21. The Android SDK is at `%LOCALAPPDATA%\Android\Sdk` and there is no `local.properties`, so set `ANDROID_HOME`.
 
 Git Bash:
 
 ```bash
 export JAVA_HOME="C:/Program Files/Java/jdk-21" ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
-G=$(ls -d ~/.gradle/wrapper/dists/gradle-8.7-bin/*/gradle-8.7)
-"$G/bin/gradle" assembleDebug --console=plain
+./gradlew testDebugUnitTest assembleDebug --console=plain
 ```
 
-Output: `app/build/outputs/apk/debug/app-debug.apk`. Builds cleanly; one known deprecation note (`onBackPressed` in `MainActivity`).
+Output: `app/build/outputs/apk/debug/app-debug.apk`. Test report: `app/build/reports/tests/testDebugUnitTest/index.html`. Builds with no compiler warnings; keep it that way. `lintDebug` has only style warnings (hard-coded strings etc.) and no errors.
 
-CI (`.github/workflows/build-apk.yml`) uses Temurin JDK 17 and `gradle-version: 8.7` via `gradle/actions/setup-gradle`, runs `gradle assembleDebug` on every push to any branch, and uploads `OrderCheck.apk` as a run artifact.
+`gradlew` must stay executable in git (`git add --chmod=+x gradlew`) and keep LF line endings (`.gitattributes`).
+
+CI (`.github/workflows/build-apk.yml`) uses Temurin JDK 17 and `gradle/actions/setup-gradle` (which also validates the wrapper jar), runs `./gradlew testDebugUnitTest` then `./gradlew assembleDebug` on every push to any branch (the HTML test report is uploaded as `test-report` if tests fail), and uploads `OrderCheck.apk` as a run artifact.
 
 ## Releasing a version
 
@@ -53,16 +55,19 @@ Package `ca.gokul.ordercheck`, all in `app/src/main/java/ca/gokul/ordercheck/`. 
 
 | File | Role |
 |---|---|
-| `OfferReaderService` | Accessibility service. On events from `com.ubercab.driver` (throttled to one scan per 300 ms, with a trailing scan), it walks every Uber window's node tree (falls back to the active window, then to the event's own text), collects text and content descriptions, and calls `OfferParser.parse`. If an offer is found it builds a `Verdict` from saved `Rules` and shows a `TYPE_ACCESSIBILITY_OVERLAY` bubble. Bubble hides 1.5 s after the offer disappears, or after 45 s max. Drag vertically to move (Y saved as `bubbleY`), swipe sideways or tap ✕ to dismiss for that offer (tracked by offer signature). Saves the last scanned text and result to prefs (`lastScreenText`, `lastResult`) for debugging. |
-| `OfferParser` | Pure Java. Joins the lines, requires an offer word (`accept`, `match`, `delivery`, `trip`, `min`, `km`...), takes the **largest** `$` amount under $300 as payout, distance from `km` (or `mi` × 1.609), minutes from `min`. A line containing "total" wins; otherwise one value is used as is, and several values currently resolve to the **max**. |
+| `OfferReaderService` | Accessibility service. On events from `com.ubercab.driver` (throttled to one scan per 300 ms, with a trailing scan), it walks every Uber window's node tree (falls back to the active window, then to the event's own text), collects text and content descriptions, and calls `OfferParser.parse`. If an offer is found it builds a `Verdict` from saved `Rules` and shows a `TYPE_ACCESSIBILITY_OVERLAY` bubble. Bubble hides 1.5 s after the offer disappears, or after 45 s max. Drag vertically to move (Y saved as `bubbleY`), swipe sideways or tap ✕ to dismiss for that offer (tracked by offer signature). Saves the last scanned text, result and time to prefs (`lastScreenText`, `lastResult`, `lastReadAt`) for the Last screen read screen. |
+| `OfferParser` | Pure Java. A screen is an offer when it has an `Accept` / `Match` button, or a `$` amount, a distance and a time within `CARD_LINES` (6) lines of each other; a `$` amount and a distance alone (earnings, trip history) is not. Payout is the **largest** `$` amount under $300 near the distance (and the time, without a button), so a bigger earnings figure elsewhere on screen is ignored; with a button and nothing nearby, the largest anywhere. Not `+$` bonuses. Distance from `km` (or `mi` × 1.609), minutes from `min`. Picking the total from several values: a line containing "total" wins; one value is used as is; if the biggest equals the sum of the rest it's the total; two or more values labelled pickup / drop-off (on their line or the line before) are added up; otherwise the **max** (Uber's newer layout shows a bare "6.3 km"). |
 | `Verdict` | Pure Java. `perKm = payout / km`, `gas = km × L/100 ÷ 100 × gas price`, `profit = payout − gas`, `perHour = profit / minutes × 60` (-1 if unknown). Decline if under `minPayout` or `minPerKm`; Accept at or above `goodPerKm`; otherwise OK. Also holds labels, colours and a summary string. Takes a `Rules` object. |
-| `Rules` | Thresholds and car cost, in SharedPreferences `order_check`. Defaults: minPerKm 1.00, goodPerKm 1.50, litresPer100 12.5, gasPrice 1.40, minPayout 0. Has `load`/`save(Context)`, so it imports `android.content`. |
+| `Rules` | Pure Java. Thresholds and car cost, with `DEFAULT_*` constants: minPerKm 1.00, goodPerKm 1.50, litresPer100 12.5, gasPrice 1.40, minPayout 0. |
+| `Prefs` | The only storage class: SharedPreferences file `order_check`, its key names, `loadRules` / `saveRules`. Don't rename keys (existing installs lose that setting). |
+| `Fmt` | Pure Java. Every shown number: `money` "$8.45", `perKm`, `km` "9.8 km", `minutes` "27 min" / "—", `perHour` whole dollars "$28" / "—", `number` for input boxes. |
 | `Profile` | Driver name, make, model, year, trim, same prefs file. |
-| `MainActivity` | Home: redirects to `RegisterActivity` until the profile is complete. Manual checker (payout, km, minutes → verdict card), auto-read status card (hidden when the service is on), side menu, version text from `versionName`. |
+| `MainActivity` | Home: redirects to `RegisterActivity` until the profile is complete. Manual checker (payout, km, minutes → verdict card), auto-read status card (hidden when the service is on), side menu (Rules, Car, Last screen read), version text from `versionName`. Back closes the menu: `OnBackInvokedCallback` on Android 13+ (`enableOnBackInvokedCallback` in the manifest), `onKeyDown` before that. |
 | `RegisterActivity` | First run and "edit profile". Looks up the car on fueleconomy.gov after typing pauses (600 ms) on a background executor, offers engine versions in a spinner, converts city MPG to L/100 km. Falls back to `FuelTable` when offline. Validates year 1980..next year and fuel use 2..30 L/100 km. |
 | `FuelEconomyApi` | Blocking `HttpURLConnection` client for `fueleconomy.gov/ws/rest/vehicle/` (no key). Handles its quirks (single item as object, empty as `"null"`). Session cache. EV returns -1. |
 | `FuelTable` | Pure Java offline estimates for ~60 common delivery cars, hybrid-aware, with year ranges. |
 | `RulesActivity` / `CarActivity` | Edit rules / fuel use; save as you type. |
+| `LastReadActivity` | "Last screen read": what the service last read and made of it, when, with Copy and Clear. Tells drivers to remove names and addresses before sharing. |
 
 Accessibility config: `res/xml/offer_reader_config.xml` limits the service to `com.ubercab.driver`, no gesture capability, `isAccessibilityTool="true"` (needed on Android 14+ to read text Uber marks as accessibility-data-sensitive).
 
@@ -70,6 +75,6 @@ Permissions: `SYSTEM_ALERT_WINDOW`, `INTERNET` (fuel lookup only). No analytics,
 
 ## Repo notes
 
-- No unit tests yet (`app/src/test` doesn't exist).
+- Unit tests (JUnit 4, JVM) are in `app/src/test/java/ca/gokul/ordercheck/`: `OfferParserTest`, `VerdictTest`, `FuelTableTest`, `FmtTest`. When the parser misreads a card, add a test with made-up text in the same shape first, then fix the parser.
 - `.gitignore` excludes `*.apk`, `build/`, `local.properties`, `.idea/`.
 - Docs and UI text use plain, short sentences for drivers; keep that tone in README, CHANGELOG and release notes.

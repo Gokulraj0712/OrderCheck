@@ -11,7 +11,7 @@ public final class Profile {
     public int year;
 
     public static Profile load(Context c) {
-        SharedPreferences p = c.getSharedPreferences(Rules.PREFS, Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.get(c);
         Profile r = new Profile();
         r.name = p.getString("name", "");
         r.make = p.getString("make", "");
@@ -22,7 +22,7 @@ public final class Profile {
     }
 
     public void save(Context c) {
-        c.getSharedPreferences(Rules.PREFS, Context.MODE_PRIVATE).edit()
+        Prefs.get(c).edit()
                 .putString("name", name)
                 .putString("make", make)
                 .putString("model", model)

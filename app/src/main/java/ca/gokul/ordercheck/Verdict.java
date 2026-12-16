@@ -1,7 +1,5 @@
 package ca.gokul.ordercheck;
 
-import java.util.Locale;
-
 /** Works out $/km, gas and profit for one offer, and the accept/decline call. */
 public final class Verdict {
     public enum Call { ACCEPT, OK, DECLINE }
@@ -47,9 +45,9 @@ public final class Verdict {
     }
 
     public String summary() {
-        String s = String.format(Locale.CANADA, "$%.2f/km · $%.2f for %.1f km · gas $%.2f · left $%.2f",
-                perKm, payout, km, gas, profit);
-        if (perHour >= 0) s += String.format(Locale.CANADA, " · $%.0f/hr", perHour);
+        String s = Fmt.perKm(perKm) + " · " + Fmt.money(payout) + " for " + Fmt.km(km)
+                + " · gas " + Fmt.money(gas) + " · left " + Fmt.money(profit);
+        if (perHour >= 0) s += " · " + Fmt.perHour(perHour) + "/hr";
         return s;
     }
 }

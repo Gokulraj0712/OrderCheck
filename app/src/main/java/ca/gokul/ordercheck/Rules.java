@@ -1,38 +1,21 @@
 package ca.gokul.ordercheck;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-
-/** The user's accept/decline rules and car costs, stored on the phone. */
+/**
+ * The user's accept/decline rules and car costs. Pure Java so Verdict can be
+ * unit-tested; Prefs loads and saves them on the phone.
+ */
 public final class Rules {
-    static final String PREFS = "order_check";
+    public static final float DEFAULT_MIN_PER_KM = 1.00f;
+    public static final float DEFAULT_GOOD_PER_KM = 1.50f;
+    public static final float DEFAULT_LITRES_PER_100 = 12.5f;
+    public static final float DEFAULT_GAS_PRICE = 1.40f;
+    public static final float DEFAULT_MIN_PAYOUT = 0.0f;
 
-    public float minPerKm = 1.00f;     // below this: decline
-    public float goodPerKm = 1.50f;    // at or above this: easy accept
-    public float litresPer100 = 12.5f; // replaced by the car picked on the registration screen
-    public float gasPrice = 1.40f;     // $ per litre
-    public float minPayout = 0.0f;     // Minimum payout acceptable
-
-    public static Rules load(Context c) {
-        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        Rules r = new Rules();
-        r.minPerKm = p.getFloat("minPerKm", r.minPerKm);
-        r.goodPerKm = p.getFloat("goodPerKm", r.goodPerKm);
-        r.litresPer100 = p.getFloat("litresPer100", r.litresPer100);
-        r.gasPrice = p.getFloat("gasPrice", r.gasPrice);
-        r.minPayout = p.getFloat("minPayout", r.minPayout);
-        return r;
-    }
-
-    public void save(Context c) {
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putFloat("minPerKm", minPerKm)
-                .putFloat("goodPerKm", goodPerKm)
-                .putFloat("litresPer100", litresPer100)
-                .putFloat("gasPrice", gasPrice)
-                .putFloat("minPayout", minPayout)
-                .apply();
-    }
+    public float minPerKm = DEFAULT_MIN_PER_KM;         // below this: decline
+    public float goodPerKm = DEFAULT_GOOD_PER_KM;       // at or above this: easy accept
+    public float litresPer100 = DEFAULT_LITRES_PER_100; // replaced by the car picked on the registration screen
+    public float gasPrice = DEFAULT_GAS_PRICE;          // $ per litre
+    public float minPayout = DEFAULT_MIN_PAYOUT;        // minimum payout acceptable
 
     public float gasPerKm() {
         return litresPer100 / 100f * gasPrice;

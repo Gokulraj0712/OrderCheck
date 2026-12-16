@@ -73,7 +73,7 @@ Open the menu (☰) → **Rules** to change your $/km limits, minimum payout and
 | Problem | Fix |
 |---|---|
 | No bubble appears | Check auto-read is on (step 3). Some phones turn accessibility services off after an update; switch it on again. |
-| Bubble shows wrong numbers | Uber may have changed its offer card wording. [Open an issue](https://github.com/Gokulraj0712/OrderCheck/issues) with a description of the offer card. |
+| Bubble shows wrong numbers, or no bubble on an offer | Uber may have changed its offer card wording. Open the menu (☰) → **Last screen read** to see what Order Check read. Tap **Copy**, remove any names and addresses, and paste it into a [new issue](https://github.com/Gokulraj0712/OrderCheck/issues). |
 | "App not installed" | Uninstall any older Order Check first, then install again. |
 
 ## Build from source
@@ -88,7 +88,9 @@ git clone https://github.com/Gokulraj0712/OrderCheck.git
 2. If asked, set **Gradle JDK** to JDK 17 or 21 (Settings → Build, Execution, Deployment → Build Tools → Gradle).
 3. **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
 
-GitHub Actions also builds the APK on every push.
+From the command line: `./gradlew assembleDebug` (or `gradlew.bat assembleDebug` on Windows). No separate Gradle install needed.
+
+GitHub Actions also runs the unit tests and builds the APK on every push. To run the tests yourself: `./gradlew testDebugUnitTest`, or right-click `app/src/test` in Android Studio → **Run 'Tests'**.
 
 **Publishing a new version:** raise `versionCode` and `versionName` in `app/build.gradle`, add `.github/release-notes/v<versionName>.md` and a CHANGELOG entry, then push to `main`. The workflow builds a signed release APK and publishes release `v<versionName>` with `OrderCheck.apk` attached.
 
@@ -105,6 +107,8 @@ GitHub Actions also builds the APK on every push.
 | `RegisterActivity.java` | First-run profile and car setup |
 | `FuelEconomyApi.java` / `FuelTable.java` | Fuel use from fueleconomy.gov, with offline estimates |
 | `RulesActivity.java` / `CarActivity.java` | Rules and car settings |
+| `LastReadActivity.java` | "Last screen read": what the offer reader saw last |
+| `Rules.java` / `Prefs.java` / `Fmt.java` | Your rules, how they're saved on the phone, number formatting |
 
 ## Release history
 

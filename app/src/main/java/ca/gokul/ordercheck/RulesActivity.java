@@ -7,8 +7,6 @@ import android.text.TextWatcher;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import java.util.Locale;
-
 /** The accept / decline rules and gas price, opened from the side menu. Saves as you type. */
 public class RulesActivity extends Activity {
 
@@ -27,7 +25,7 @@ public class RulesActivity extends Activity {
         minPayout = findViewById(R.id.minPayout);
         gasPrice = findViewById(R.id.gasPrice);
 
-        rules = Rules.load(this);
+        rules = Prefs.loadRules(this);
         minPerKm.setText(fmt(rules.minPerKm));
         goodPerKm.setText(fmt(rules.goodPerKm));
         minPayout.setText(fmt(rules.minPayout));
@@ -45,11 +43,11 @@ public class RulesActivity extends Activity {
     }
 
     private void save() {
-        rules.minPerKm = (float) or(num(minPerKm), 1.0);
-        rules.goodPerKm = (float) or(num(goodPerKm), 1.5);
-        rules.minPayout = (float) or(num(minPayout), 0.0);
-        rules.gasPrice = (float) or(num(gasPrice), 1.40);
-        rules.save(this);
+        rules.minPerKm = (float) or(num(minPerKm), Rules.DEFAULT_MIN_PER_KM);
+        rules.goodPerKm = (float) or(num(goodPerKm), Rules.DEFAULT_GOOD_PER_KM);
+        rules.minPayout = (float) or(num(minPayout), Rules.DEFAULT_MIN_PAYOUT);
+        rules.gasPrice = (float) or(num(gasPrice), Rules.DEFAULT_GAS_PRICE);
+        Prefs.saveRules(this, rules);
     }
 
     private static double num(EditText e) {
@@ -59,5 +57,5 @@ public class RulesActivity extends Activity {
 
     private static double or(double v, double fallback) { return v > 0 ? v : fallback; }
 
-    private static String fmt(float f) { return String.format(Locale.ROOT, "%.2f", f); }
+    private static String fmt(float f) { return Fmt.number(f, 2); }
 }

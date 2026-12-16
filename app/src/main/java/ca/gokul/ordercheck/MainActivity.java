@@ -1,20 +1,23 @@
 package ca.gokul.ordercheck;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
-import java.util.Locale;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
 
@@ -27,6 +30,8 @@ public class MainActivity extends Activity {
     private View menuDrawer, menuScrim;
     private Button autoButton;
     private Rules rules;
+    /** Android 13+: closes the side menu on Back while it is open (an OnBackInvokedCallback). */
+    private Object menuBackCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,8 +71,9 @@ public class MainActivity extends Activity {
                 new Intent(this, RegisterActivity.class).putExtra(RegisterActivity.EXTRA_EDIT, true)));
         findViewById(R.id.menuRules).setOnClickListener(v -> openFromMenu(new Intent(this, RulesActivity.class)));
         findViewById(R.id.menuCarItem).setOnClickListener(v -> openFromMenu(new Intent(this, CarActivity.class)));
+        findViewById(R.id.menuLastRead).setOnClickListener(v -> openFromMenu(new Intent(this, LastReadActivity.class)));
 
-        rules = Rules.load(this);
+        rules = Prefs.loadRules(this);
 
         TextWatcher offerWatcher = new SimpleWatcher(this::update);
         pay.addTextChangedListener(offerWatcher);
@@ -84,7 +90,7 @@ public class MainActivity extends Activity {
         // Version number
         TextView versionText = new TextView(this);
         versionText.setText("Version " + appVersion());
-        versionText.setTextColor(getResources().getColor(R.color.text_secondary));
+        versionText.setTextColor(getColor(R.color.text_secondary));
         versionText.setTextSize(10f);
         versionText.setGravity(android.view.Gravity.CENTER);
         
@@ -109,7 +115,7 @@ public class MainActivity extends Activity {
         ((TextView) findViewById(R.id.title)).setText(profile.name + ", is this order worth it?");
         menuName.setText(profile.name);
         menuCar.setText(profile.car());
-        rules = Rules.load(this);
+        rules = Prefs.loadRules(this);
         update();
 
         boolean on = isServiceOn();
@@ -131,16 +137,45 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------- back closes the side menu ----------
+    // Android 13+ uses OnBackInvokedCallback (android:enableOnBackInvokedCallback in the
+    // manifest); Android 10-12 still send the Back key.
+
     @Override
-    public void onBackPressed() {
-        if (menuDrawer != null && menuDrawer.getVisibility() == View.VISIBLE) closeMenu();
-        else super.onBackPressed();
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && isMenuOpen()) {
+            closeMenu();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    private boolean isMenuOpen() {
+        return menuDrawer != null && menuDrawer.getVisibility() == View.VISIBLE;
+    }
+
+    private void listenForBack(boolean on) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listenForBack33(on);
+    }
+
+    @TargetApi(Build.VERSION_CODES.TIRAMISU)
+    private void listenForBack33(boolean on) {
+        OnBackInvokedDispatcher d = getOnBackInvokedDispatcher();
+        if (on && menuBackCallback == null) {
+            OnBackInvokedCallback cb = this::closeMenu;
+            menuBackCallback = cb;
+            d.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+        } else if (!on && menuBackCallback != null) {
+            d.unregisterOnBackInvokedCallback((OnBackInvokedCallback) menuBackCallback);
+            menuBackCallback = null;
+        }
     }
 
     // ---------- side menu ----------
 
     private void openMenu() {
         if (menuDrawer.getVisibility() == View.VISIBLE) return;
+        listenForBack(true);
         menuDrawer.setVisibility(View.VISIBLE);
         menuScrim.setVisibility(View.VISIBLE);
         menuDrawer.post(() -> {
@@ -152,6 +187,7 @@ public class MainActivity extends Activity {
     }
 
     private void closeMenu() {
+        listenForBack(false);
         menuScrim.animate().alpha(0f).setDuration(MENU_ANIM_MS)
                 .withEndAction(() -> menuScrim.setVisibility(View.GONE)).start();
         menuDrawer.animate().translationX(-menuDrawer.getWidth()).setDuration(MENU_ANIM_MS)
@@ -161,6 +197,7 @@ public class MainActivity extends Activity {
     private void openFromMenu(Intent screen) {
         startActivity(screen);
         // Close it behind the new screen so it's shut when they come back.
+        listenForBack(false);
         menuDrawer.animate().cancel();
         menuScrim.animate().cancel();
         menuDrawer.setVisibility(View.GONE);
@@ -193,15 +230,11 @@ public class MainActivity extends Activity {
         verdictEmpty.setVisibility(android.view.View.GONE);
         
         verdictTitle.setText(v.label());
-        verdictSubtitle.setText(String.format(Locale.ROOT, "$%.2f per km", v.perKm));
-        
-        gasCostText.setText(String.format(Locale.ROOT, "$%.2f", v.gas));
-        leftOverText.setText(String.format(Locale.ROOT, "$%.2f", v.profit));
-        if (v.perHour >= 0) {
-            perHourText.setText(String.format(Locale.ROOT, "$%.2f", v.perHour));
-        } else {
-            perHourText.setText("—");
-        }
+        verdictSubtitle.setText(Fmt.money(v.perKm) + " per km");
+
+        gasCostText.setText(Fmt.money(v.gas));
+        leftOverText.setText(Fmt.money(v.profit));
+        perHourText.setText(Fmt.perHour(v.perHour));
 
         switch (v.call) {
             case ACCEPT:

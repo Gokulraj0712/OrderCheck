@@ -82,7 +82,7 @@ public class RegisterActivity extends Activity {
             model.setText(p.model);
             if (p.year > 0) year.setText(String.valueOf(p.year));
             chosenTrim = p.trim;
-            setLitres(Rules.load(this).litresPer100);
+            setLitres(Prefs.loadRules(this).litresPer100);
             litresTyped = true; // keep their saved number unless they change the car
         }
 
@@ -201,8 +201,7 @@ public class RegisterActivity extends Activity {
                     } else if (l == 0) {
                         fuelHint.setText("fueleconomy.gov has no city figure for this version. Type your own L/100 km.");
                     } else if (litresTyped) {
-                        fuelHint.setText(String.format(Locale.ROOT,
-                                "fueleconomy.gov says %.1f L/100 km city. Keeping your number.", l));
+                        fuelHint.setText("fueleconomy.gov says " + Fmt.number(l, 1) + " L/100 km city. Keeping your number.");
                     } else {
                         setLitres(l);
                         fuelHint.setText("City fuel use from fueleconomy.gov (US EPA). Change it if you know your real number.");
@@ -237,7 +236,7 @@ public class RegisterActivity extends Activity {
 
     private void setLitres(float l) {
         settingLitres = true;
-        litres.setText(String.format(Locale.ROOT, "%.1f", l));
+        litres.setText(Fmt.number(l, 1));
         settingLitres = false;
     }
 
@@ -267,9 +266,9 @@ public class RegisterActivity extends Activity {
         p.name = n; p.make = mk; p.model = md; p.year = y;
         p.trim = versionBox.getVisibility() == View.VISIBLE ? chosenTrim : "";
         p.save(this);
-        Rules r = Rules.load(this);
+        Rules r = Prefs.loadRules(this);
         r.litresPer100 = l;
-        r.save(this);
+        Prefs.saveRules(this, r);
 
         if (!editing) startActivity(new Intent(this, MainActivity.class));
         finish();

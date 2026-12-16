@@ -1,6 +1,6 @@
 name: Build APK
 
-# Every push builds the debug APK (download it from the run's Artifacts).
+# Every push runs the unit tests and builds the debug APK (download it from the run's Artifacts).
 # On main, if versionName in app/build.gradle has no release yet, a signed release
 # APK is built and a GitHub Release v<versionName> is published with it attached
 # as OrderCheck.apk. Release notes come from .github/release-notes/v<versionName>.md.
@@ -28,12 +28,20 @@ jobs:
 
       # The Android SDK is preinstalled on GitHub's Ubuntu runners (ANDROID_HOME).
 
+      # Uses the repo's Gradle wrapper (gradlew, Gradle 8.7) and checks the wrapper jar is genuine.
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
         with:
-          gradle-version: '8.7'
+          name: test-report
+          path: app/build/reports/tests/testDebugUnitTest
 
       - name: Build debug APK
-        run: gradle assembleDebug
+        run: ./gradlew assembleDebug
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk OrderCheck.apk
@@ -73,7 +81,7 @@ jobs:
           fi
           export ORDERCHECK_KEYSTORE="$RUNNER_TEMP/release.jks"
           echo "$KEYSTORE_BASE64" | base64 -d > "$ORDERCHECK_KEYSTORE"
-          gradle assembleRelease
+          ./gradlew assembleRelease
           rm -f "$ORDERCHECK_KEYSTORE"
           APK=app/build/outputs/apk/release/app-release.apk
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

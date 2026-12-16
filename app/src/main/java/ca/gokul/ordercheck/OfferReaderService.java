@@ -23,7 +23,6 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Watches the Uber Driver app (read-only). When a delivery offer appears it reads
@@ -33,9 +32,6 @@ import java.util.Locale;
 public class OfferReaderService extends AccessibilityService {
 
     static final String UBER_DRIVER = "com.ubercab.driver";
-    static final String KEY_LAST_TEXT = "lastScreenText";
-    static final String KEY_LAST_RESULT = "lastResult";
-    static final String KEY_BUBBLE_Y = "bubbleY";
 
     private static final long SCAN_THROTTLE_MS = 300;
     private static final long HIDE_AFTER_GONE_MS = 1500;
@@ -133,7 +129,7 @@ public class OfferReaderService extends AccessibilityService {
 
         lastSeenOffer = SystemClock.uptimeMillis();
         if (offer.signature().equals(dismissedSignature)) return; // you tapped it away
-        Verdict v = Verdict.of(offer.payout, offer.km, offer.minutes, Rules.load(this));
+        Verdict v = Verdict.of(offer.payout, offer.km, offer.minutes, Prefs.loadRules(this));
         if (v == null) return;
         if (!offer.signature().equals(shownSignature) || bubble == null) {
             shownSignature = offer.signature();
@@ -155,11 +151,11 @@ public class OfferReaderService extends AccessibilityService {
         if (lines.isEmpty()) sb.append("(Uber gave no readable text)\n");
         for (String l : lines) { if (sb.length() > 3000) break; sb.append(l.replace('\n', ' ')).append('\n'); }
         String result = offer == null ? "No offer recognised on this screen"
-                : String.format(java.util.Locale.CANADA, "Read: $%.2f, %.1f km, %d min",
-                        offer.payout, offer.km, (int) offer.minutes);
-        getSharedPreferences(Rules.PREFS, MODE_PRIVATE).edit()
-                .putString(KEY_LAST_TEXT, sb.toString())
-                .putString(KEY_LAST_RESULT, result)
+                : "Read: " + Fmt.money(offer.payout) + ", " + Fmt.km(offer.km) + ", " + Fmt.minutes(offer.minutes);
+        Prefs.get(this).edit()
+                .putString(Prefs.KEY_LAST_TEXT, sb.toString())
+                .putString(Prefs.KEY_LAST_RESULT, result)
+                .putLong(Prefs.KEY_LAST_TIME, System.currentTimeMillis())
                 .apply();
     }
 
@@ -169,13 +165,13 @@ public class OfferReaderService extends AccessibilityService {
         if (wm == null) return;
         if (bubble == null) createBubble();
         bubbleTitle.setText(v.label());
-        bubbleSub.setText(String.format(Locale.CANADA, "$%.2f per km", v.perKm));
-        statPayout.setText(String.format(Locale.CANADA, "$%.2f", v.payout));
-        statKm.setText(String.format(Locale.CANADA, "%.1f km", v.km));
-        statMin.setText(v.minutes > 0 ? String.format(Locale.CANADA, "%.0f min", v.minutes) : "—");
-        statGas.setText(String.format(Locale.CANADA, "$%.2f", v.gas));
-        statLeft.setText(String.format(Locale.CANADA, "$%.2f", v.profit));
-        statHour.setText(v.perHour >= 0 ? String.format(Locale.CANADA, "$%.0f", v.perHour) : "—");
+        bubbleSub.setText(Fmt.money(v.perKm) + " per km");
+        statPayout.setText(Fmt.money(v.payout));
+        statKm.setText(Fmt.km(v.km));
+        statMin.setText(Fmt.minutes(v.minutes));
+        statGas.setText(Fmt.money(v.gas));
+        statLeft.setText(Fmt.money(v.profit));
+        statHour.setText(Fmt.perHour(v.perHour));
         ((GradientDrawable) bubble.getBackground()).setColor(v.color());
         if (!bubble.isAttachedToWindow()) {
             try { wm.addView(bubble, lp); } catch (Exception ignored) { return; }
@@ -325,7 +321,7 @@ public class OfferReaderService extends AccessibilityService {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, // lets a swipe slide it off screen
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        lp.y = getSharedPreferences(Rules.PREFS, MODE_PRIVATE).getInt(KEY_BUBBLE_Y, dp(90));
+        lp.y = Prefs.get(this).getInt(Prefs.KEY_BUBBLE_Y, dp(90));
 
         // Drag up/down to move it out of the way; swipe left/right or ✕ to close.
         bubble.setOnTouchListener(new android.view.View.OnTouchListener() {
@@ -352,7 +348,7 @@ public class OfferReaderService extends AccessibilityService {
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         if (dir == VERTICAL) {
-                            getSharedPreferences(Rules.PREFS, MODE_PRIVATE).edit().putInt(KEY_BUBBLE_Y, lp.y).apply();
+                            Prefs.get(OfferReaderService.this).edit().putInt(Prefs.KEY_BUBBLE_Y, lp.y).apply();
                         } else if (dir == HORIZONTAL) {
                             boolean away = Math.abs(dx) > bubble.getWidth() / 3f;
                             int end = away ? (int) Math.signum(dx) * getResources().getDisplayMetrics().widthPixels : 0;

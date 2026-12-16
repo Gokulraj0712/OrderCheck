@@ -51,3 +51,8 @@ android {
         abortOnError false
     }
 }
+
+dependencies {
+    // Unit tests for the pure-Java logic (OfferParser, Verdict, FuelTable), run on the JVM.
+    testImplementation 'junit:junit:4.13.2'
+}
