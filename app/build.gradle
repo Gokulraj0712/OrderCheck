@@ -16,9 +16,29 @@ android {
         versionName '0.0.1'
     }
 
+    // Release APKs are signed with the Order Check release key so each version installs
+    // over the one before. The key never lives in the repo: CI writes it from GitHub Secrets
+    // to a temp file and passes its path and password in these environment variables.
+    // Without them, assembleRelease still builds, but the APK is unsigned.
+    def releaseKeystore = System.getenv('ORDERCHECK_KEYSTORE')
+
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('ORDERCHECK_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ORDERCHECK_KEY_ALIAS') ?: 'ordercheck'
+                keyPassword System.getenv('ORDERCHECK_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

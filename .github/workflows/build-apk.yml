@@ -1,9 +1,11 @@
 name: Build APK
 
-# Every push builds the APK (download it from the run's Artifacts).
-# On main, if versionName in app/build.gradle has no release yet, a GitHub
-# Release v<versionName> is published with the APK attached as OrderCheck.apk.
-# Release notes come from .github/release-notes/v<versionName>.md.
+# Every push builds the debug APK (download it from the run's Artifacts).
+# On main, if versionName in app/build.gradle has no release yet, a signed release
+# APK is built and a GitHub Release v<versionName> is published with it attached
+# as OrderCheck.apk. Release notes come from .github/release-notes/v<versionName>.md.
+# Signing needs repo secrets ORDERCHECK_KEYSTORE_BASE64 (the .jks, base64) and
+# ORDERCHECK_KEYSTORE_PASSWORD; the key alias is "ordercheck".
 
 on:
   push:
@@ -41,17 +43,49 @@ jobs:
           name: OrderCheck-apk
           path: OrderCheck.apk
 
-      - name: Publish release for a new version
+      - name: Check for a new version
+        id: version
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(grep -oP "versionName\s+'\K[^']+" app/build.gradle)
           TAG="v$VERSION"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists, nothing to publish."
-            exit 0
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Releases are signed with the Order Check release key (GitHub Secrets), never the
+      # runner's throwaway debug key, so each release installs over the previous one.
+      - name: Build signed release APK
+        if: steps.version.outputs.new == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ORDERCHECK_KEYSTORE_BASE64 }}
+          ORDERCHECK_KEYSTORE_PASSWORD: ${{ secrets.ORDERCHECK_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$ORDERCHECK_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Secrets ORDERCHECK_KEYSTORE_BASE64 and ORDERCHECK_KEYSTORE_PASSWORD are needed to publish a release."
+            exit 1
+          fi
+          export ORDERCHECK_KEYSTORE="$RUNNER_TEMP/release.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$ORDERCHECK_KEYSTORE"
+          gradle assembleRelease
+          rm -f "$ORDERCHECK_KEYSTORE"
+          APK=app/build/outputs/apk/release/app-release.apk
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
+          cp "$APK" OrderCheck.apk
+
+      - name: Publish release for a new version
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
           NOTES=".github/release-notes/$TAG.md"
           if [ ! -f "$NOTES" ]; then
             NOTES=$(mktemp); echo "Order Check $TAG" > "$NOTES"

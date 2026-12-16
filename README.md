@@ -50,7 +50,9 @@ Defaults: decline under **$1.00/km**, easy accept at **$1.50/km**, gas **$1.40/L
 2. Tap the downloaded file. If asked, allow **Install unknown apps** for your browser or Files app.
 3. If Play Protect warns you, tap **More details → Install anyway**. (This appears for any app installed outside the Play Store.)
 
-> **Updating from an older build you made yourself?** Uninstall it first. Release builds are signed by GitHub, so Android won't install them over a copy you built in Android Studio.
+> **Updating?** From v0.0.2 on, every release is signed with the same Order Check key, so a new version installs over the old one and keeps your settings.
+>
+> **On v0.0.1, or on a copy you built yourself?** Uninstall it first, once. Those builds were signed with a different key, so Android won't install a release over them.
 
 ### 2. Set up your profile
 Open Order Check and enter your name and car (make, model, year). Pick your engine if it's listed. Fuel use fills in automatically; change it if you know your real number.
@@ -88,7 +90,9 @@ git clone https://github.com/Gokulraj0712/OrderCheck.git
 
 GitHub Actions also builds the APK on every push.
 
-**Publishing a new version:** raise `versionCode` and `versionName` in `app/build.gradle`, add `.github/release-notes/v<versionName>.md` and a CHANGELOG entry, then push to `main`. The workflow publishes release `v<versionName>` with `OrderCheck.apk` attached.
+**Publishing a new version:** raise `versionCode` and `versionName` in `app/build.gradle`, add `.github/release-notes/v<versionName>.md` and a CHANGELOG entry, then push to `main`. The workflow builds a signed release APK and publishes release `v<versionName>` with `OrderCheck.apk` attached.
+
+**Release signing:** the release key is kept in the repo's GitHub Secrets, never in the repo: `ORDERCHECK_KEYSTORE_BASE64` (the `.jks` file, base64-encoded) and `ORDERCHECK_KEYSTORE_PASSWORD`. The key alias is `ordercheck`. Keep a backup of the keystore and its password: if it's lost, future versions can't update existing installs. To sign a release locally, set `ORDERCHECK_KEYSTORE` (path to the `.jks`) and `ORDERCHECK_KEYSTORE_PASSWORD`, then run `assembleRelease`.
 
 ### Project layout
 

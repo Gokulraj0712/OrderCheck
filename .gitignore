@@ -5,3 +5,7 @@ local.properties
 *.iml
 *.apk
 .DS_Store
+
+# Signing keys: never commit these
+*.jks
+*.keystore
