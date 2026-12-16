@@ -22,6 +22,9 @@ final class Prefs {
     static final String KEY_HISTORY = "offerHistory";
     /** Packages of the gig apps the driver turned off on the Apps screen (all are on by default). */
     static final String KEY_APPS_OFF = "appsOff";
+    /** The last export: when (ms) and where, for the Export screen. */
+    static final String KEY_EXPORT_TIME = "lastExportAt";
+    static final String KEY_EXPORT_WHERE = "lastExportWhere";
 
     private Prefs() {}
 

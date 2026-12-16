@@ -74,6 +74,8 @@ public class SettingsActivity extends Activity {
                         () -> startActivity(new Intent(this, HistoryActivity.class))),
                 new Tile(getColor(R.color.tile_apps), R.drawable.ic_apps, "Apps",
                         () -> startActivity(new Intent(this, AppsActivity.class))),
+                new Tile(getColor(R.color.tile_export), R.drawable.ic_export, "Export",
+                        () -> startActivity(new Intent(this, ExportActivity.class))),
                 new Tile(getColor(R.color.tile_autoread), R.drawable.ic_eye, "Auto-read",
                         () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))),
                 new Tile(getColor(R.color.tile_lastread), R.drawable.ic_document, "Last screen read",

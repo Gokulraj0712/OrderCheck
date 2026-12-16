@@ -5,6 +5,7 @@ All notable changes to Order Check are listed here. Versions follow [Semantic Ve
 ## [Unreleased]
 
 ### Added
+- **Export** (Settings → Export): save your offers as a spreadsheet (CSV), your settings and your profile photo in one zip file, to Downloads/OrderCheck or wherever you pick. Tap the result to share it. Last screen read is never exported. Google Drive and other cloud storage are coming later.
 - **More gig apps.** Besides Uber Driver, Order Check now reads offers in Lyft Driver, DoorDash Dasher, Instacart Shopper, Hopp Driver, Skip courier, Spark Driver and Grubhub for Drivers. The bubble and History say which app an offer came from. Settings → **Apps** turns each one on or off and shows which are on your phone.
 - Offers that show "1 hr 5 min" are read as 65 minutes, and an hourly rate like "$32.40/hr" is no longer taken for the payout.
 - **History** (Settings → History): every offer the bubble showed, grouped by day, with the Accept / OK / Decline split, average $/km, average payout and total km for today, the last 7 or 30 days, or all. Only the numbers and the time are saved, on your phone. Clear it any time.

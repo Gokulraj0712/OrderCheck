@@ -36,6 +36,7 @@ Amazon Flex isn't supported: it offers blocks of hours, not trips with a distanc
 - **The numbers that matter.** Payout, total distance, time, gas cost, money left after gas, and $/hour.
 - **History.** Every offer the bubble showed, grouped by day, with how many were Accept, OK or Decline and your average $/km for today, 7 days, 30 days or all. Only the numbers and the time are kept, on your phone.
 - **Works with your gig apps.** Uber Driver (rides and Uber Eats), Lyft, DoorDash, Instacart, Hopp, Skip, Spark and Grubhub. Turn any of them off in Settings → Apps.
+- **Export.** Save your offers (as a spreadsheet), settings and profile photo in one zip file, to Downloads or wherever you pick, then share it. Settings → Export. Google Drive is coming later.
 - **Manual checker.** Type the payout and km from any offer card and get the same verdict.
 - **Your car, your costs.** Set up your car once. City fuel use is looked up on [fueleconomy.gov](https://www.fueleconomy.gov), with built-in estimates for common delivery cars when you're offline. You can always type your own number.
 - **Your rules.** Decline below $/km, easy accept at $/km and minimum payout, all saved on your phone.
@@ -113,6 +114,7 @@ GitHub Actions also runs the unit tests and builds the APK on every push. To run
 |---|---|
 | `OfferParser.java` | Finds payout, km and minutes in the offer card text |
 | `Verdict.java` | Works out $/km, gas, profit and the Accept / OK / Decline call |
+| `Export.java`, `ExportActivity.java` | The export zip and the Export screen |
 | `GigApps.java`, `AppsActivity.java` | The gig apps Order Check reads, and the Apps screen |
 | `History.java`, `HistoryActivity.java` | Saved offers and the History screen |
 | `OfferReaderService.java`, `BubbleScale.java` | Accessibility service: reads the offers and draws the bubble |

@@ -78,6 +78,10 @@
             android:name=".AppsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ExportActivity"
+            android:exported="false" />
+
         <!-- Reads offer cards in the gig driver apps (read-only) and shows the verdict bubble.
              It never clicks or taps anything in those apps. -->
         <service
