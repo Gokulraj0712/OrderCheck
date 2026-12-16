@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The round profile photo: a soft blue glass circle behind it (shows when there is no photo). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#2EB8D0FF" />
+    <stroke android:width="2dp" android:color="#66B8D0FF" />
+</shape>

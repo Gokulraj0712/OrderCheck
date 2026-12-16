@@ -8,13 +8,28 @@ All notable changes to Order Check are listed here. Versions follow [Semantic Ve
 - Offers that list pickup and drop-off distances separately, with no total, now add the two up. Before, only the longer leg was used, so $/km looked better than it was.
 - The bubble no longer pops up on Uber screens that aren't offers, like earnings or trip history. A screen needs an Accept / Match button, or a payout, distance and time together on one card.
 - If today's earnings show on the map behind an offer, the bubble now uses the offer's payout, not the earnings.
+- Setup no longer says "No internet" when fueleconomy.gov itself is down (for example for maintenance). It now says the site isn't answering, and uses the built-in estimate.
 
 ### Changed
+- The side menu is gone. A gear at the top right opens a new **Settings** screen: colourful tiles with icons for your profile, rules, car, auto-read, last screen read and about.
+- Rules has a colour scale: drag the dot to see the verdict at any $/km. Each rule has − / + buttons (hold to go faster), and there is a button to go back to the defaults.
+- Car shows how thirsty your car is, with − / +, a slider and a rough mpg. Tap the gas cost to change the gas price.
+- Home shows your rules, gas price and fuel use as chips under the greeting; tap one to change it. Under the verdict, a scale shows where the offer sits, with a line like "$1.30 more and it's an Accept".
+- Setup has a welcome card, an optional photo, and the new fuel use card with − / +, a slider and a rating.
+- Your photo (or first letter) is next to the greeting on the home screen; tap it to open your profile. The verdict card pops when the verdict changes.
+- Screens slide in and out, cards rise in when a screen opens, and Edit car has a back button.
+- Settings tiles show just their name. Gas price moved out of Rules to its own screen.
+- Profile and Car are now separate. **Edit car** is on the Car screen and only asks about the car.
+- Softer backgrounds with a mint glow, see-through cards, and small touches of motion: tiles sink when pressed and rise in when Settings opens.
+- New "Night drive" look: the verdict is a big solid green, amber or red card with an icon, on the home screen and in the bubble. Rounder cards, easier-to-read labels, a mint button for the main action, and an "Auto-read on" pill at the top (tap it to open accessibility settings).
 - $/hour on the home screen is shown in whole dollars, like on the bubble.
 - Numbers look the same everywhere, whatever language your phone uses.
 
 ### Added
-- **Last screen read** in the side menu: see what Order Check read from Uber Driver, and copy it to report a problem.
+- **About** screen in Settings: the app version, what Order Check does, who made it, and a link to the code on GitHub. Before, the About tile opened GitHub straight away.
+- **Gas price** screen in Settings: type the price, tap − / + by a cent (hold to go faster), or slide it. It shows the price in ¢/L like the pump sign, when you last changed it, and what gas costs you per km, per 10 km and per 100 km with your car.
+- **Profile** screen in Settings: your name and a profile photo you can choose. The photo stays on your phone and shows on the Profile tile.
+- **Last screen read** in Settings: see what Order Check read from Uber Driver, and copy it to report a problem.
 - Unit tests for the offer reader, the verdict and the built-in fuel table. GitHub Actions runs them on every push.
 
 ## [0.0.1] - 2026-12-01

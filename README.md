@@ -28,7 +28,8 @@ Order Check is an Android app for gig delivery drivers. When a delivery offer po
 - **The numbers that matter.** Payout, total distance, time, gas cost, money left after gas, and $/hour.
 - **Manual checker.** Type the payout and km from any offer card and get the same verdict.
 - **Your car, your costs.** Set up your car once. City fuel use is looked up on [fueleconomy.gov](https://www.fueleconomy.gov), with built-in estimates for common delivery cars when you're offline. You can always type your own number.
-- **Your rules.** Decline below $/km, easy accept at $/km, minimum payout and gas price, all saved on your phone.
+- **Your rules.** Decline below $/km, easy accept at $/km and minimum payout, all saved on your phone.
+- **Gas price.** Its own screen: type the price, tap − / + by a cent, or slide it, and see what gas costs you per km with your car.
 - **Read-only.** Order Check never taps Accept or Decline for you. You stay in control.
 - **Private.** Everything stays on your phone. No account, no tracking. The only network call is the optional fuel economy lookup during setup.
 
@@ -66,14 +67,14 @@ Open Order Check and enter your name and car (make, model, year). Pick your engi
 Go online in Uber Driver. When an offer pops up, the bubble appears near the top. Swipe it away or tap ✕ to hide it for that offer.
 
 ### 5. Adjust your rules
-Open the menu (☰) → **Rules** to change your $/km limits, minimum payout and gas price. Update the gas price when it changes at your station.
+Tap the gear (⚙) at the top right → **Rules** to change your $/km limits and minimum payout. Drag the dot on the scale to see what any $/km would get. Tap the gear → **Gas price** when the price changes at your station.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
 | No bubble appears | Check auto-read is on (step 3). Some phones turn accessibility services off after an update; switch it on again. |
-| Bubble shows wrong numbers, or no bubble on an offer | Uber may have changed its offer card wording. Open the menu (☰) → **Last screen read** to see what Order Check read. Tap **Copy**, remove any names and addresses, and paste it into a [new issue](https://github.com/Gokulraj0712/OrderCheck/issues). |
+| Bubble shows wrong numbers, or no bubble on an offer | Uber may have changed its offer card wording. Tap the gear (⚙) → **Last screen read** to see what Order Check read. Tap **Copy**, remove any names and addresses, and paste it into a [new issue](https://github.com/Gokulraj0712/OrderCheck/issues). |
 | "App not installed" | Uninstall any older Order Check first, then install again. |
 
 ## Build from source
@@ -103,10 +104,17 @@ GitHub Actions also runs the unit tests and builds the APK on every push. To run
 | `OfferParser.java` | Finds payout, km and minutes in the offer card text |
 | `Verdict.java` | Works out $/km, gas, profit and the Accept / OK / Decline call |
 | `OfferReaderService.java` | Accessibility service: reads the offer and draws the bubble |
-| `MainActivity.java` | Home screen, manual checker, side menu |
+| `MainActivity.java` | Home screen and manual checker; the gear opens Settings |
+| `SettingsActivity.java` | Settings: tiles for profile, car, gas price, rules, auto-read, last screen read, about |
+| `AboutActivity.java` | About: version, what the app does, who made it, GitHub link |
+| `ProfileActivity.java`, `ProfilePhoto.java` | Profile screen: your name and photo (kept on the phone) |
 | `RegisterActivity.java` | First-run profile and car setup |
 | `FuelEconomyApi.java` / `FuelTable.java` | Fuel use from fueleconomy.gov, with offline estimates |
 | `RulesActivity.java` / `CarActivity.java` | Rules and car settings |
+| `GasPriceActivity.java`, `GasPrice.java` | Gas price screen and its maths |
+| `NumberStepper.java`, `Motion.java` | The shared − / + number control, and the shared animations |
+| `RuleScaleView.java`, `RulesScale.java`, `FuelUse.java` | The $/km scale on Rules and Home, and the maths for Rules and Car |
+| `OfferHint.java` | The "$x more and it's an Accept" line under the home verdict |
 | `LastReadActivity.java` | "Last screen read": what the offer reader saw last |
 | `Rules.java` / `Prefs.java` / `Fmt.java` | Your rules, how they're saved on the phone, number formatting |
 

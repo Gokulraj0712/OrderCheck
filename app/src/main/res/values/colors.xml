@@ -1,26 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Night drive: dark and calm, with the verdict as a big solid colour.
+     The verdict colours are repeated in Verdict.java for the bubble: keep both in step. -->
 <resources>
-    <color name="bg_main">#0E1612</color>
+    <color name="bg_main">#0B1310</color>
+    <!-- Background glows (bg_screen) and glass cards (bg_input), as in FuelRange -->
+    <color name="glow_top">#3322C55E</color>
+    <color name="glow_bottom">#1A4F8CFF</color>
+    <color name="glass">#0FFFFFFF</color>
+    <color name="glass_border">#1AFFFFFF</color>
+    <color name="glass_focus">#1A4ADE80</color>
+
+    <!-- Settings tiles: one colour per tile -->
+    <color name="tile_profile">#B8D0FF</color>
+    <color name="tile_rules">#FFC46B</color>
+    <color name="tile_gas">#FF8A4C</color>
+    <color name="tile_car">#38D6BE</color>
+    <color name="tile_autoread">#6FE3B4</color>
+    <color name="tile_lastread">#C49AFF</color>
+    <color name="tile_about">#7DD3FC</color>
+
+    <!-- Fuel use ratings on Car: very thrifty .. very thirsty -->
+    <color name="rating_0">#22C55E</color>
+    <color name="rating_1">#4ADE80</color>
+    <color name="rating_2">#F59E0B</color>
+    <color name="rating_3">#FF8A4C</color>
+    <color name="rating_4">#EF4444</color>
     <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#7C988D</color>
+    <color name="text_secondary">#8FA89D</color>
 
-    <color name="input_bg">#18211D</color>
-    <color name="input_border">#2A3831</color>
-    <color name="input_border_focus">#6AD695</color>
+    <!-- Input cards -->
+    <color name="input_bg">#16211C</color>
+    <color name="input_border">#4A5C53</color> <!-- hint text -->
+    <color name="input_border_focus">#4ADE80</color>
 
-    <color name="verdict_accept_bg">#173523</color>
-    <color name="verdict_accept_text">#6FEA8B</color>
-    <color name="verdict_accept_inner_bg">#13241A</color>
+    <!-- Accent (mint): primary buttons, links, the "auto-read on" pill -->
+    <color name="accent">#4ADE80</color>
+    <color name="on_accent">#04210F</color>
+    <color name="pill_bg">#123D26</color>
+    <color name="pill_text">#7CF0A0</color>
+    <color name="warn_card_bg">#2A2210</color>
 
-    <color name="verdict_ok_bg">#3D2C0C</color>
-    <color name="verdict_ok_text">#FFB449</color>
-    <color name="verdict_ok_inner_bg">#251D10</color>
+    <color name="verdict_accept_bg">#22C55E</color>
+    <color name="verdict_accept_text">#04210F</color>
+    <color name="verdict_accept_inner_bg">#0A3A1C</color>
 
-    <color name="verdict_decline_bg">#3E1E1C</color>
-    <color name="verdict_decline_text">#FF7065</color>
-    <color name="verdict_decline_inner_bg">#251515</color>
+    <color name="verdict_ok_bg">#F59E0B</color>
+    <color name="verdict_ok_text">#2B1700</color>
+    <color name="verdict_ok_inner_bg">#5A3A06</color>
 
-    <color name="button_border">#213228</color>
-    <color name="button_text">#6AD695</color>
+    <color name="verdict_decline_bg">#EF4444</color>
+    <color name="verdict_decline_text">#2A0505</color>
+    <color name="verdict_decline_inner_bg">#6B1616</color>
+
+    <!-- Numbers on the dark tiles inside a verdict card -->
+    <color name="verdict_inner_text">#FFFFFF</color>
+    <color name="verdict_inner_label">#CCFFFFFF</color>
+
+    <!-- Text in the error line and the decline colour on dark backgrounds -->
+    <color name="error_text">#FF8A80</color>
+
+    <color name="button_border">#24352C</color>
+    <color name="button_text">#7CF0A0</color>
     <color name="transparent">#00000000</color>
 </resources>

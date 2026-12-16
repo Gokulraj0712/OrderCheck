@@ -30,17 +30,38 @@ public final class Verdict {
 
     public String label() {
         switch (call) {
-            case ACCEPT: return "ACCEPT";
-            case OK: return "OK, BARELY";
-            default: return "DECLINE";
+            case ACCEPT: return "Accept";
+            case OK: return "OK, barely";
+            default: return "Decline";
         }
     }
 
+    // Night drive colours, the same as res/values/colors.xml (verdict_*): keep both in step.
+
+    /** The verdict's solid colour: the bubble and the home screen card. */
     public int color() {
         switch (call) {
-            case ACCEPT: return 0xFF1F8A4C;
-            case OK: return 0xFFB7791F;
-            default: return 0xFFC0362C;
+            case ACCEPT: return 0xFF22C55E;
+            case OK: return 0xFFF59E0B;
+            default: return 0xFFEF4444;
+        }
+    }
+
+    /** Dark text and icons that sit on {@link #color()}. */
+    public int onColor() {
+        switch (call) {
+            case ACCEPT: return 0xFF04210F;
+            case OK: return 0xFF2B1700;
+            default: return 0xFF2A0505;
+        }
+    }
+
+    /** The darker tiles for the numbers inside the verdict card (white text on them). */
+    public int innerColor() {
+        switch (call) {
+            case ACCEPT: return 0xFF0A3A1C;
+            case OK: return 0xFF5A3A06;
+            default: return 0xFF6B1616;
         }
     }
 

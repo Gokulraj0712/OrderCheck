@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * Typical card text (wording varies by version and region):
  *   "$8.45"  "Includes expected tip"  "27 min (9.8 km) total"
  *   "Pickup ... 2.1 km"  "Dropoff ... 7.7 km"  "Accept" / "Match"
- * If Uber changes its wording, open the app's "Last screen read" screen (side menu),
+ * If Uber changes its wording, open the app's "Last screen read" screen (Settings),
  * see what it captured, add a test with made-up text in the same shape, and adjust
  * the patterns below.
  */

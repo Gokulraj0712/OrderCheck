@@ -18,6 +18,7 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -40,7 +41,9 @@ public class OfferReaderService extends AccessibilityService {
     private final Handler main = new Handler(Looper.getMainLooper());
     private WindowManager wm;
     private LinearLayout bubble;
-    private TextView bubbleTitle, bubbleSub, statPayout, statKm, statMin, statGas, statLeft, statHour;
+    private TextView bubbleTitle, bubbleSub, bubbleClose, statPayout, statKm, statMin, statGas, statLeft, statHour;
+    private ImageView bubbleIcon;
+    private final List<GradientDrawable> statTiles = new ArrayList<>();
     private WindowManager.LayoutParams lp;
     private long lastScan;
     private long lastSeenOffer;
@@ -55,6 +58,16 @@ public class OfferReaderService extends AccessibilityService {
     };
     private final Runnable hideAnyway = this::hide;
     private final Runnable queuedScan = () -> { scanQueued = false; scan(); };
+
+    /** Whether the driver has turned this service on in accessibility settings. */
+    static boolean isOn(android.content.Context c) {
+        String enabled = android.provider.Settings.Secure.getString(c.getContentResolver(),
+                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (enabled == null || enabled.isEmpty()) return false;
+        String me = new android.content.ComponentName(c, OfferReaderService.class).flattenToString();
+        for (String s : enabled.split(":")) if (s.equalsIgnoreCase(me)) return true;
+        return false;
+    }
 
     @Override
     protected void onServiceConnected() {
@@ -172,7 +185,14 @@ public class OfferReaderService extends AccessibilityService {
         statGas.setText(Fmt.money(v.gas));
         statLeft.setText(Fmt.money(v.profit));
         statHour.setText(Fmt.perHour(v.perHour));
+        // Night drive: solid verdict colour, dark text and icon on it, darker tiles for the numbers.
         ((GradientDrawable) bubble.getBackground()).setColor(v.color());
+        bubbleTitle.setTextColor(v.onColor());
+        bubbleSub.setTextColor(v.onColor());
+        bubbleClose.setTextColor(v.onColor());
+        bubbleIcon.setImageResource(v.call == Verdict.Call.ACCEPT ? R.drawable.ic_verdict_accept
+                : v.call == Verdict.Call.OK ? R.drawable.ic_verdict_ok : R.drawable.ic_verdict_decline);
+        for (GradientDrawable tile : statTiles) tile.setColor(v.innerColor());
         if (!bubble.isAttachedToWindow()) {
             try { wm.addView(bubble, lp); } catch (Exception ignored) { return; }
         }
@@ -226,15 +246,14 @@ public class OfferReaderService extends AccessibilityService {
         cell.setPadding(dp(10), dp(8), dp(10), dp(8));
         GradientDrawable cellBg = new GradientDrawable();
         cellBg.setCornerRadius(dp(12));
-        cellBg.setColor(0x26000000);
+        cellBg.setColor(0xFF0A3A1C);
         cell.setBackground(cellBg);
+        statTiles.add(cellBg);
 
         TextView name = new TextView(this);
         name.setText(label);
         name.setTextColor(0xCCFFFFFF);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        name.setTypeface(Typeface.DEFAULT_BOLD);
-        name.setLetterSpacing(0.05f);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         TextView value = new TextView(this);
         value.setTextColor(0xFFFFFFFF);
         value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
@@ -262,34 +281,40 @@ public class OfferReaderService extends AccessibilityService {
         bubble.setOrientation(LinearLayout.VERTICAL);
         bubble.setPadding(dp(16), dp(14), dp(12), dp(16));
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(20));
-        bg.setColor(0xFF1F8A4C);
+        bg.setCornerRadius(dp(22));
+        bg.setColor(0xFF22C55E);
         bubble.setBackground(bg);
         bubble.setElevation(dp(8));
 
         bubbleTitle = new TextView(this);
-        bubbleTitle.setTextColor(0xFFFFFFFF);
         bubbleTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
         bubbleTitle.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
         bubbleSub = new TextView(this);
-        bubbleSub.setTextColor(0xF2FFFFFF);
         bubbleSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         bubbleSub.setTypeface(Typeface.DEFAULT_BOLD);
+        bubbleIcon = new ImageView(this);
+        bubbleIcon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(30), dp(30));
+        iconLp.setMarginEnd(dp(8));
+        titleRow.addView(bubbleIcon, iconLp);
+        titleRow.addView(bubbleTitle);
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(bubbleTitle);
+        titles.addView(titleRow);
         titles.addView(bubbleSub);
 
         // Close button: big enough to hit while driving.
-        TextView close = new TextView(this);
+        TextView close = bubbleClose = new TextView(this);
         close.setText("✕");
         close.setContentDescription("Close");
-        close.setTextColor(0xFFFFFFFF);
         close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         close.setGravity(Gravity.CENTER);
         GradientDrawable closeBg = new GradientDrawable();
         closeBg.setShape(GradientDrawable.OVAL);
-        closeBg.setColor(0x40000000);
+        closeBg.setColor(0x26000000);
         close.setBackground(closeBg);
         close.setOnClickListener(v -> dismissBubble());
 
@@ -303,13 +328,13 @@ public class OfferReaderService extends AccessibilityService {
         bubble.addView(header);
 
         LinearLayout row1 = statRow(dp(12));
-        statPayout = addStat(row1, "PAYOUT");
-        statKm = addStat(row1, "DISTANCE");
-        statMin = addStat(row1, "TIME");
+        statPayout = addStat(row1, "Payout");
+        statKm = addStat(row1, "Distance");
+        statMin = addStat(row1, "Time");
         LinearLayout row2 = statRow(dp(8));
-        statGas = addStat(row2, "GAS");
-        statLeft = addStat(row2, "LEFT");
-        statHour = addStat(row2, "PER HOUR");
+        statGas = addStat(row2, "Gas");
+        statLeft = addStat(row2, "Left");
+        statHour = addStat(row2, "Per hour");
 
         lp = new WindowManager.LayoutParams(
                 getResources().getDisplayMetrics().widthPixels - dp(24),

@@ -61,9 +61,9 @@ public class VerdictTest {
     }
 
     @Test public void labels() {
-        assertEquals("ACCEPT", Verdict.of(10.00, 5.0, 20, rules()).label());
-        assertEquals("OK, BARELY", Verdict.of(6.00, 5.0, 20, rules()).label());
-        assertEquals("DECLINE", Verdict.of(3.00, 5.0, 20, rules()).label());
+        assertEquals("Accept", Verdict.of(10.00, 5.0, 20, rules()).label());
+        assertEquals("OK, barely", Verdict.of(6.00, 5.0, 20, rules()).label());
+        assertEquals("Decline", Verdict.of(3.00, 5.0, 20, rules()).label());
     }
 
     @Test public void summary() {

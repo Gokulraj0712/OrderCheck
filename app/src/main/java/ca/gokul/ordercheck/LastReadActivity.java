@@ -12,13 +12,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * "Last screen read", from the side menu: the text the offer reader last got from
+ * "Last screen read", from Settings (the gear): the text the offer reader last got from
  * Uber Driver and what it made of it. Lets a driver see why a bubble was wrong or
  * missing, and copy the text into a problem report. Read-only; it only shows prefs.
  */
 public class LastReadActivity extends Activity {
 
-    private TextView result, time, text;
+    private TextView result, time, text, status;
     private View copy;
 
     @Override
@@ -32,8 +32,10 @@ public class LastReadActivity extends Activity {
         time = findViewById(R.id.lastTime);
         text = findViewById(R.id.lastText);
         copy = findViewById(R.id.copyLast);
+        status = findViewById(R.id.lastStatus);
 
         copy.setOnClickListener(v -> copyText());
+        Motion.riseIn(findViewById(R.id.lastCard), text);
         findViewById(R.id.clearLast).setOnClickListener(v -> {
             Prefs.get(this).edit()
                     .remove(Prefs.KEY_LAST_TEXT)
@@ -59,15 +61,26 @@ public class LastReadActivity extends Activity {
             time.setText("Turn on auto-read, then open Uber Driver. This fills in as soon as Order Check reads a screen.");
             text.setVisibility(View.GONE);
             copy.setEnabled(false);
+            copy.setAlpha(0.4f);
+            status(getColor(R.color.text_secondary), "Waiting");
             return;
         }
-        result.setText(p.getString(Prefs.KEY_LAST_RESULT, ""));
+        String what = p.getString(Prefs.KEY_LAST_RESULT, "");
+        result.setText(what);
+        if (what.startsWith("Read:")) status(getColor(R.color.verdict_accept_bg), "Offer read");
+        else status(getColor(R.color.tile_lastread), "Not an offer");
         time.setText(at > 0
                 ? "Read " + DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
                 : "");
         text.setText(screen);
         text.setVisibility(View.VISIBLE);
         copy.setEnabled(true);
+        copy.setAlpha(1f);
+    }
+
+    private void status(int color, String label) {
+        status.setText(label);
+        status.setTextColor(color);
     }
 
     private void copyText() {

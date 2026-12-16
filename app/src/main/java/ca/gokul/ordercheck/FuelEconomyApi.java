@@ -31,6 +31,15 @@ final class FuelEconomyApi {
         @Override public String toString() { return label; }
     }
 
+    /**
+     * fueleconomy.gov answered, but not with car data: an HTTP error (it returns 503
+     * "Site Down for Maintenance" at times) or a reply we can't read. The phone is
+     * online. Any other IOException means the site couldn't be reached at all.
+     */
+    static final class ServiceException extends IOException {
+        ServiceException(String message, Throwable cause) { super(message, cause); }
+    }
+
     private static final String BASE = "https://www.fueleconomy.gov/ws/rest/vehicle/";
     private static final int TIMEOUT_MS = 8000;
     private static final double LITRES_PER_100KM_TIMES_MPG = 235.215; // US gallons
@@ -65,7 +74,7 @@ final class FuelEconomyApi {
             double mpg = v.optDouble("city08", 0);
             return mpg > 0 ? (float) (LITRES_PER_100KM_TIMES_MPG / mpg) : 0;
         } catch (JSONException e) {
-            throw new IOException("Bad answer from fueleconomy.gov", e);
+            throw new ServiceException("Bad answer from fueleconomy.gov", e);
         }
     }
 
@@ -80,7 +89,7 @@ final class FuelEconomyApi {
                 if (m instanceof JSONArray) items = (JSONArray) m;
                 else if (m instanceof JSONObject) items.put(m);
             } catch (JSONException e) {
-                throw new IOException("Bad answer from fueleconomy.gov", e);
+                throw new ServiceException("Bad answer from fueleconomy.gov", e);
             }
         }
         CACHE.put(path, items);
@@ -102,7 +111,8 @@ final class FuelEconomyApi {
         c.setReadTimeout(TIMEOUT_MS);
         c.setRequestProperty("Accept", "application/json");
         try {
-            if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+            int code = c.getResponseCode();
+            if (code != 200) throw new ServiceException("fueleconomy.gov answered HTTP " + code, null);
             try (InputStream in = c.getInputStream()) {
                 ByteArrayOutputStream buf = new ByteArrayOutputStream();
                 byte[] b = new byte[8192];

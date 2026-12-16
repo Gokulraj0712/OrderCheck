@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every screen's background: night base with a soft mint glow from the top left,
+     and a faint blue one from the bottom right. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bg_main" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.1"
+                android:centerY="0.02"
+                android:gradientRadius="460dp"
+                android:startColor="@color/glow_top"
+                android:endColor="@color/transparent" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="1.0"
+                android:centerY="0.95"
+                android:gradientRadius="420dp"
+                android:startColor="@color/glow_bottom"
+                android:endColor="@color/transparent" />
+        </shape>
+    </item>
+</layer-list>

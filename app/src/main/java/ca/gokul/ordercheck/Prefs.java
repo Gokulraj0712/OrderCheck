@@ -16,6 +16,8 @@ final class Prefs {
     static final String KEY_LAST_TIME = "lastReadAt";
     // Where the driver dragged the bubble.
     static final String KEY_BUBBLE_Y = "bubbleY";
+    /** When the gas price was last changed on the Gas price screen (ms), 0 if never. */
+    static final String KEY_GAS_TIME = "gasPriceAt";
 
     private Prefs() {}
 
