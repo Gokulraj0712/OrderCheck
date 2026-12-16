@@ -176,4 +176,63 @@ public class OfferParserTest {
         assertEquals("6.26|6.30|21", a.signature());
         assertEquals(a.signature(), b.signature());
     }
+
+    // ---------- several offers on one screen ----------
+
+    private static java.util.List<OfferParser.Offer> all(String... lines) {
+        return OfferParser.parseAll(Arrays.asList(lines));
+    }
+
+    @Test public void parseAll_twoNewerCards() {
+        java.util.List<OfferParser.Offer> o = all("Earnings today", "$84.20",
+                "Sample Diner", "$6.26", "includes expected tip", "21 min", "6.3 km", "Accept",
+                "Sample Cafe", "$9.10", "includes expected tip", "28 min", "11.2 km", "Accept");
+        assertEquals(2, o.size());
+        assertOffer(o.get(0), 6.26, 6.3, 21);
+        assertOffer(o.get(1), 9.10, 11.2, 28);
+    }
+
+    @Test public void parseAll_threeClassicCards_eachUsesItsOwnTotal() {
+        java.util.List<OfferParser.Offer> o = all(
+                "$8.45", "27 min (9.8 km) total", "Pickup", "2.1 km", "Dropoff", "7.7 km", "Accept",
+                "$12.00", "31 min (12.4 km) total", "Pickup", "3.0 km", "Dropoff", "9.4 km", "Accept",
+                "$5.10", "15 min (4.0 km) total", "Accept");
+        assertEquals(3, o.size());
+        assertOffer(o.get(0), 8.45, 9.8, 27);
+        assertOffer(o.get(1), 12.00, 12.4, 31);
+        assertOffer(o.get(2), 5.10, 4.0, 15);
+    }
+
+    @Test public void parseAll_tipLineInOneCard_staysOneOffer() {
+        java.util.List<OfferParser.Offer> o = all("$8.45", "27 min (9.8 km) total",
+                "Includes $2.00 tip", "Pickup", "2.1 km", "Dropoff", "7.7 km", "Accept");
+        assertEquals(1, o.size());
+        assertOffer(o.get(0), 8.45, 9.8, 27);
+    }
+
+    @Test public void parseAll_cardReadTwice_isOneOffer() {
+        // A container's description repeats its children's text.
+        java.util.List<OfferParser.Offer> o = all("Offer $6.26, 21 min, 6.3 km",
+                "$6.26", "includes expected tip", "21 min", "6.3 km", "Accept");
+        assertEquals(1, o.size());
+        assertOffer(o.get(0), 6.26, 6.3, 21);
+    }
+
+    @Test public void parseAll_tipAmountsInSeveralCards() {
+        java.util.List<OfferParser.Offer> o = all(
+                "$7.40", "Includes $1.50 tip", "18 min", "5.2 km", "Accept",
+                "$10.25", "Includes $3.00 tip", "26 min", "9.9 km", "Accept");
+        assertEquals(2, o.size());
+        assertOffer(o.get(0), 7.40, 5.2, 18);
+        assertOffer(o.get(1), 10.25, 9.9, 26);
+    }
+
+    @Test public void parseAll_noOffer_isEmpty() {
+        assertEquals(0, all("Earnings", "$84.20", "Trips", "12.4 km").size());
+    }
+
+    @Test public void key_ignoresMinutes() {
+        assertEquals(parse("$6.26", "21 min", "6.3 km", "Accept").key(),
+                parse("$6.26", "22 min", "6.3 km", "Accept").key());
+    }
 }

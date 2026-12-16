@@ -5,12 +5,15 @@ All notable changes to Order Check are listed here. Versions follow [Semantic Ve
 ## [Unreleased]
 
 ### Fixed
+- Tapping ✕ on the bubble now keeps it closed. Before, it could come straight back while Uber redrew the screen or updated the trip time.
 - Offers that list pickup and drop-off distances separately, with no total, now add the two up. Before, only the longer leg was used, so $/km looked better than it was.
 - The bubble no longer pops up on Uber screens that aren't offers, like earnings or trip history. A screen needs an Accept / Match button, or a payout, distance and time together on one card.
 - If today's earnings show on the map behind an offer, the bubble now uses the offer's payout, not the earnings.
 - Setup no longer says "No internet" when fueleconomy.gov itself is down (for example for maintenance). It now says the site isn't answering, and uses the built-in estimate.
 
 ### Changed
+- New bubble: the verdict and $/km sit in a green, amber or red header you can read at a glance; below it, on a dark card, the money left after gas in big numbers, a small $/km scale and a line like "$1.30 more and it's an Accept".
+- When Uber shows several matched orders, the bubble shows each one as its own card, stacked, with the best $/km tagged. Close one to see the next.
 - The side menu is gone. A gear at the top right opens a new **Settings** screen: colourful tiles with icons for your profile, rules, car, auto-read, last screen read and about.
 - Rules has a colour scale: drag the dot to see the verdict at any $/km. Each rule has − / + buttons (hold to go faster), and there is a button to go back to the defaults.
 - Car shows how thirsty your car is, with − / +, a slider and a rough mpg. Tap the gas cost to change the gas price.

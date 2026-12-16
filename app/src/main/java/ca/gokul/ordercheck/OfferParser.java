@@ -27,6 +27,13 @@ public final class OfferParser {
         public String signature() {
             return String.format(Locale.ROOT, "%.2f|%.2f|%.0f", payout, km, minutes);
         }
+        /**
+         * Which offer this is, without the minutes: Uber updates the time on a card while it's
+         * up, and a closed bubble must not come back just because "21 min" became "22 min".
+         */
+        public String key() {
+            return String.format(Locale.ROOT, "%.2f|%.1f", payout, km);
+        }
     }
 
     private static final Pattern MONEY = Pattern.compile("(?<![+\\d.])(?:CA)?\\$\\s?(\\d{1,3}(?:[.,]\\d{1,2})?)");
@@ -38,6 +45,9 @@ public final class OfferParser {
 
     // A pickup or drop-off leg: "Pickup", "Pick up", "Dropoff", "Drop-off", "Drop off".
     private static final Pattern LEG = Pattern.compile("\\b(pick[\\s-]?up|drop[\\s-]?off)\\b", Pattern.CASE_INSENSITIVE);
+
+    // Extra money on a card that isn't the payout.
+    private static final Pattern EXTRA = Pattern.compile("\\b(tip|bonus|surge|boost|promo)", Pattern.CASE_INSENSITIVE);
 
     // The offer's buttons. Not always readable: the newer card's big Accept button can
     // be missing from the node tree, so a card can also be recognised by its numbers.
@@ -90,6 +100,70 @@ public final class OfferParser {
 
         double minutes = pickTotal(lines, MIN, 1.0);
         return new Offer(payout, km, minutes);
+    }
+
+    /**
+     * Every offer on the screen, in screen order. Uber can show several matched orders at once,
+     * one card under the other. The text is split into cards wherever a new $ amount starts after
+     * a card already has its payout and distance. Each card must have its own payout, distance and
+     * time to count; if fewer than two different cards do, the whole screen is read as one offer,
+     * the same as {@link #parse}. Empty when there's no offer.
+     */
+    public static List<Offer> parseAll(List<String> lines) {
+        List<Offer> out = new ArrayList<>();
+        List<List<String>> cards = splitCards(lines);
+        if (cards.size() >= 2) {
+            for (List<String> card : cards) {
+                if (linesWith(card, MONEY).isEmpty() || linesWith(card, KM, MI).isEmpty()
+                        || linesWith(card, MIN).isEmpty()) continue;
+                Offer o = parse(card);
+                if (o == null) continue;
+                boolean seen = false;
+                for (Offer x : out) if (x.key().equals(o.key())) { seen = true; break; }
+                if (!seen) out.add(o);
+            }
+        }
+        if (out.size() >= 2) return out;
+        out.clear();
+        Offer one = parse(lines);
+        if (one != null) out.add(one);
+        return out;
+    }
+
+    /**
+     * Cuts the screen's lines into cards. A new card starts at a $ amount when the current card
+     * already has its payout and distance, or has a $ amount but no distance or time yet (that was
+     * a header like today's earnings). A $ amount on a tip or bonus line never starts a card.
+     */
+    private static List<List<String>> splitCards(List<String> lines) {
+        List<List<String>> cards = new ArrayList<>();
+        List<String> card = new ArrayList<>();
+        boolean money = false, dist = false, time = false;
+        for (String line : lines) {
+            boolean lineMoney = hasPayout(line) && !EXTRA.matcher(line).find();
+            if (lineMoney && money && (dist || !time)) {
+                cards.add(card);
+                card = new ArrayList<>();
+                money = false;
+                dist = false;
+                time = false;
+            }
+            card.add(line);
+            money |= lineMoney;
+            dist |= KM.matcher(line).find() || MI.matcher(line).find();
+            time |= MIN.matcher(line).find();
+        }
+        if (!card.isEmpty()) cards.add(card);
+        return cards;
+    }
+
+    private static boolean hasPayout(String line) {
+        Matcher m = MONEY.matcher(line);
+        while (m.find()) {
+            double v = num(m.group(1));
+            if (v > 0 && v < 300) return true;
+        }
+        return false;
     }
 
     /**

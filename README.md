@@ -21,7 +21,7 @@ Order Check is an Android app for gig delivery drivers. When a delivery offer po
 
 ## Features
 
-- **Offer bubble.** When an offer appears in Uber Driver, a colour-coded bubble shows over it:
+- **Offer bubble.** When an offer appears in Uber Driver, a card shows over it with the verdict and $/km in a coloured header, then the money left after gas, a small $/km scale and how far the offer is from the next verdict. If Uber shows several matched orders, you get one card each, stacked, with the best one tagged:
   - 🟢 **Accept**: at or above your "easy yes" $/km
   - 🟠 **OK, barely**: above your minimum but not great
   - 🔴 **Decline**: below your minimum $/km or minimum payout
@@ -64,7 +64,7 @@ Open Order Check and enter your name and car (make, model, year). Pick your engi
 3. **Greyed out with "Restricted setting"?** Go to **Settings → Apps → Order Check → ⋮ (top right) → Allow restricted settings**, then try again. Android 13+ does this for every app installed outside the Play Store.
 
 ### 4. Drive
-Go online in Uber Driver. When an offer pops up, the bubble appears near the top. Swipe it away or tap ✕ to hide it for that offer.
+Go online in Uber Driver. When an offer pops up, the bubble appears near the top. Swipe a card away or tap its ✕ to close that offer; it stays closed while the offer is on screen. With several offers, tap a card to see all its numbers.
 
 ### 5. Adjust your rules
 Tap the gear (⚙) at the top right → **Rules** to change your $/km limits and minimum payout. Drag the dot on the scale to see what any $/km would get. Tap the gear → **Gas price** when the price changes at your station.
@@ -103,7 +103,7 @@ GitHub Actions also runs the unit tests and builds the APK on every push. To run
 |---|---|
 | `OfferParser.java` | Finds payout, km and minutes in the offer card text |
 | `Verdict.java` | Works out $/km, gas, profit and the Accept / OK / Decline call |
-| `OfferReaderService.java` | Accessibility service: reads the offer and draws the bubble |
+| `OfferReaderService.java`, `BubbleScale.java` | Accessibility service: reads the offers and draws the bubble |
 | `MainActivity.java` | Home screen and manual checker; the gear opens Settings |
 | `SettingsActivity.java` | Settings: tiles for profile, car, gas price, rules, auto-read, last screen read, about |
 | `AboutActivity.java` | About: version, what the app does, who made it, GitHub link |
