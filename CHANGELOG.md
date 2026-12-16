@@ -4,18 +4,20 @@ All notable changes to Order Check are listed here. Versions follow [Semantic Ve
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-12-16
+
+If you have v0.0.1, uninstall it once before installing this version. v0.0.1 was signed with a test key, so Android won't update it in place. Your settings start fresh. From now on, new versions install over the old one.
+
 ### Added
 - **Export** (Settings → Export): save your offers as a spreadsheet (CSV), your settings and your profile photo in one zip file, to Downloads/OrderCheck or wherever you pick. Tap the result to share it. Last screen read is never exported. Google Drive and other cloud storage are coming later.
 - **More gig apps.** Besides Uber Driver, Order Check now reads offers in Lyft Driver, DoorDash Dasher, Instacart Shopper, Hopp Driver, Skip courier, Spark Driver and Grubhub for Drivers. The bubble and History say which app an offer came from. Settings → **Apps** turns each one on or off and shows which are on your phone.
 - Offers that show "1 hr 5 min" are read as 65 minutes, and an hourly rate like "$32.40/hr" is no longer taken for the payout.
 - **History** (Settings → History): every offer the bubble showed, grouped by day, with the Accept / OK / Decline split, average $/km, average payout and total km for today, the last 7 or 30 days, or all. Only the numbers and the time are saved, on your phone. Clear it any time.
-
-### Fixed
-- Tapping ✕ on the bubble now keeps it closed. Before, it could come straight back while Uber redrew the screen or updated the trip time.
-- Offers that list pickup and drop-off distances separately, with no total, now add the two up. Before, only the longer leg was used, so $/km looked better than it was.
-- The bubble no longer pops up on Uber screens that aren't offers, like earnings or trip history. A screen needs an Accept / Match button, or a payout, distance and time together on one card.
-- If today's earnings show on the map behind an offer, the bubble now uses the offer's payout, not the earnings.
-- Setup no longer says "No internet" when fueleconomy.gov itself is down (for example for maintenance). It now says the site isn't answering, and uses the built-in estimate.
+- **About** screen in Settings: the app version, what Order Check does, who made it, and a link to the code on GitHub. Before, the About tile opened GitHub straight away.
+- **Gas price** screen in Settings: type the price, tap − / + by a cent (hold to go faster), or slide it. It shows the price in ¢/L like the pump sign, when you last changed it, and what gas costs you per km, per 10 km and per 100 km with your car.
+- **Profile** screen in Settings: your name and a profile photo you can choose. The photo stays on your phone and shows on the Profile tile.
+- **Last screen read** in Settings: see what Order Check read from Uber Driver, and copy it to report a problem.
+- Unit tests for the offer reader, the verdict and the built-in fuel table. GitHub Actions runs them on every push.
 
 ### Changed
 - Home's empty verdict card is now useful: try one of three example offers, or type just the km to see the payouts that make it OK or an Accept, or just the payout to see how far you can drive for it. Tap a line to fill in the missing number.
@@ -35,12 +37,12 @@ All notable changes to Order Check are listed here. Versions follow [Semantic Ve
 - $/hour on the home screen is shown in whole dollars, like on the bubble.
 - Numbers look the same everywhere, whatever language your phone uses.
 
-### Added
-- **About** screen in Settings: the app version, what Order Check does, who made it, and a link to the code on GitHub. Before, the About tile opened GitHub straight away.
-- **Gas price** screen in Settings: type the price, tap − / + by a cent (hold to go faster), or slide it. It shows the price in ¢/L like the pump sign, when you last changed it, and what gas costs you per km, per 10 km and per 100 km with your car.
-- **Profile** screen in Settings: your name and a profile photo you can choose. The photo stays on your phone and shows on the Profile tile.
-- **Last screen read** in Settings: see what Order Check read from Uber Driver, and copy it to report a problem.
-- Unit tests for the offer reader, the verdict and the built-in fuel table. GitHub Actions runs them on every push.
+### Fixed
+- Tapping ✕ on the bubble now keeps it closed. Before, it could come straight back while Uber redrew the screen or updated the trip time.
+- Offers that list pickup and drop-off distances separately, with no total, now add the two up. Before, only the longer leg was used, so $/km looked better than it was.
+- The bubble no longer pops up on Uber screens that aren't offers, like earnings or trip history. A screen needs an Accept / Match button, or a payout, distance and time together on one card.
+- If today's earnings show on the map behind an offer, the bubble now uses the offer's payout, not the earnings.
+- Setup no longer says "No internet" when fueleconomy.gov itself is down (for example for maintenance). It now says the site isn't answering, and uses the built-in estimate.
 
 ## [0.0.1] - 2026-12-01
 
@@ -55,5 +57,6 @@ First public release.
 - Car screen to fine-tune fuel use (L/100 km)
 - Version number on the home screen, read from the build
 
-[Unreleased]: https://github.com/Gokulraj0712/OrderCheck/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/Gokulraj0712/OrderCheck/compare/v0.0.2...HEAD
+[0.0.2]: https://github.com/Gokulraj0712/OrderCheck/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/Gokulraj0712/OrderCheck/releases/tag/v0.0.1
