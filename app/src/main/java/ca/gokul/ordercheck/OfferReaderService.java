@@ -5,7 +5,9 @@ import android.annotation.SuppressLint;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.TypedValue;
@@ -24,21 +26,41 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Watches the gig driver apps in {@link GigApps} (read-only): Uber Driver, Lyft, DoorDash,
  * Instacart and more. When an offer appears it reads the payout and distance and shows a
  * bubble on top: one glass card per offer, stacked when an app shows several at once.
  * It never taps, clicks or accepts anything.
+ *
+ * <p>Reading the other app's screen is slow (every node is a call into that app), so it runs
+ * on a background thread: the main thread only draws the bubble and handles taps on it, and
+ * stays free even while a busy screen is being read.
  */
 public class OfferReaderService extends AccessibilityService {
 
-
-    private static final long SCAN_THROTTLE_MS = 300;
+    /** Shortest gap between the start of two reads; a burst of events gives one read now and one after. */
+    private static final long SCAN_GAP_MS = 120;
     private static final long HIDE_AFTER_GONE_MS = 1500;
+    /**
+     * The gig app can't be read because system UI covers it (a heads-up notification, a chat
+     * bubble): keep the bubble this long, so the offer doesn't vanish under a notification.
+     */
+    private static final long HIDE_WHEN_COVERED_MS = 8000;
     private static final long MAX_SHOW_MS = 45_000;
-    /** A closed offer stays closed until no offer has been read for this long after an empty read. */
-    private static final long FORGET_CLOSED_MS = 4000;
+    /**
+     * A closed offer stays closed until no offer has been read for this long. Long enough to
+     * outlast a heads-up notification (5–8 s), during which the app can read as empty.
+     */
+    private static final long FORGET_CLOSED_MS = 15_000;
+    /**
+     * While the bubble is up, read the screen at least this often. Events only come from the
+     * gig apps, so without this nothing would notice the driver going Home or to another app.
+     */
+    private static final long RECHECK_MS = 1000;
+    /** How long an event's own text may stand in for the screen. */
+    private static final long EVENT_FRESH_MS = 2000;
     /** Cards shown at once; closing one brings up the next. */
     private static final int MAX_CARDS = 3;
 
@@ -46,18 +68,25 @@ public class OfferReaderService extends AccessibilityService {
     private WindowManager wm;
     private LinearLayout stack;
     private WindowManager.LayoutParams lp;
-    private long lastScan;
+    /** Reads the app's screen off the main thread. */
+    private HandlerThread workThread;
+    private Handler work;
+    private final AtomicBoolean scanPosted = new AtomicBoolean();
+    private volatile long lastScanStart;
+    /** A copy of the latest event from a watched app, for the event-text fallback. */
+    private volatile AccessibilityEvent lastEvent;
+    /** What was last saved for Last screen read (worker thread only). */
+    private String lastDebug = "";
     private long lastSeenOffer;
-    private boolean scanQueued, forgetQueued;
+    private boolean forgetQueued, destroyed;
+    /** How long with no offer read before {@link #hideIfGone} hides the bubble. */
+    private long hideAfter = HIDE_AFTER_GONE_MS;
     /** Apps turned off on the Apps screen; kept up to date by {@link #prefsListener}. */
-    private java.util.Set<String> appsOff = new HashSet<>();
-    /** The app the last event came from, for the event-text fallback. */
-    private GigApps.App eventApp;
+    private volatile java.util.Set<String> appsOff = new HashSet<>();
     /** The app the offers on screen came from. */
     private GigApps.App offerApp = GigApps.UBER;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener prefsListener =
             (p, key) -> { if (Prefs.KEY_APPS_OFF.equals(key)) appsOff = Prefs.appsOff(this); };
-    private final List<String> eventLines = new ArrayList<>();
 
     /** Offers on screen now that the driver hasn't closed, in screen order. */
     private List<OfferParser.Offer> open = new ArrayList<>();
@@ -71,7 +100,7 @@ public class OfferReaderService extends AccessibilityService {
     private final Set<String> expanded = new HashSet<>();
 
     private final Runnable hideIfGone = () -> {
-        if (SystemClock.uptimeMillis() - lastSeenOffer >= HIDE_AFTER_GONE_MS) hide();
+        if (SystemClock.uptimeMillis() - lastSeenOffer >= hideAfter) hide();
     };
     /** Up too long: close what's showing so it doesn't come straight back. */
     private final Runnable hideAnyway = () -> { closed.addAll(shownKeys); hide(); };
@@ -79,7 +108,14 @@ public class OfferReaderService extends AccessibilityService {
     private final Runnable forgetClosed = () -> {
         forgetQueued = false; closed.clear(); expanded.clear(); recorded.clear();
     };
-    private final Runnable queuedScan = () -> { scanQueued = false; scan(); };
+    private final Runnable scanTask = () -> { scanPosted.set(false); scan(); };
+    private final Runnable recheck = new Runnable() {
+        @Override public void run() {
+            if (destroyed || stack == null || !stack.isAttachedToWindow()) return;
+            requestScan();
+            main.postDelayed(this, RECHECK_MS);
+        }
+    };
 
     /** Whether the driver has turned this service on in accessibility settings. */
     static boolean isOn(android.content.Context c) {
@@ -99,6 +135,9 @@ public class OfferReaderService extends AccessibilityService {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         appsOff = Prefs.appsOff(this);
         Prefs.get(this).registerOnSharedPreferenceChangeListener(prefsListener);
+        workThread = new HandlerThread("offer-reader");
+        workThread.start();
+        work = new Handler(workThread.getLooper());
     }
 
     /** The app if it's one we read and the driver hasn't turned it off, else null. */
@@ -110,31 +149,31 @@ public class OfferReaderService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         CharSequence pkg = event.getPackageName();
-        GigApps.App app = watched(pkg);
-        if (pkg != null && app == null) return;
-        // Text carried by the event itself, kept as a fallback in case the window tree is empty.
-        if (pkg != null) {
-            eventApp = app;
-            eventLines.clear();
-            for (CharSequence t : event.getText()) if (t != null && t.length() > 0) eventLines.add(t.toString());
-            if (event.getContentDescription() != null) eventLines.add(event.getContentDescription().toString());
-            AccessibilityNodeInfo src = event.getSource();
-            if (src != null) collect(src, eventLines, 0);
-        }
-        long now = SystemClock.uptimeMillis();
-        if (now - lastScan < SCAN_THROTTLE_MS) {
-            // Make sure the final state of a burst of changes still gets read.
-            if (!scanQueued) { scanQueued = true; main.postDelayed(queuedScan, SCAN_THROTTLE_MS); }
-            return;
-        }
-        scan();
+        if (pkg != null && watched(pkg) == null) return;
+        // Keep a copy (the system reuses the event) for the event-text fallback; it's read later.
+        if (pkg != null) lastEvent = copy(event);
+        requestScan();
     }
 
+    @SuppressWarnings("deprecation")
+    private static AccessibilityEvent copy(AccessibilityEvent e) {
+        return Build.VERSION.SDK_INT >= 33 ? new AccessibilityEvent(e) : AccessibilityEvent.obtain(e);
+    }
+
+    /** Reads the screen now, or right after the read in progress, never more than one queued. */
+    private void requestScan() {
+        if (work == null || !scanPosted.compareAndSet(false, true)) return;
+        long wait = lastScanStart + SCAN_GAP_MS - SystemClock.uptimeMillis();
+        work.postDelayed(scanTask, Math.max(0, wait));
+    }
+
+    /** Worker thread: reads every window of the gig app, finds offers, hands them to the main thread. */
     private void scan() {
-        lastScan = SystemClock.uptimeMillis();
+        lastScanStart = SystemClock.uptimeMillis();
         List<String> lines = new ArrayList<>();
         StringBuilder diag = new StringBuilder();
         GigApps.App seen = null;
+        boolean otherApp = false; // another app's screen is in front (the driver left the gig app)
 
         // The offer card can be its own window, so read every window of a gig app on screen.
         List<AccessibilityWindowInfo> windows = getWindows();
@@ -146,6 +185,10 @@ public class OfferReaderService extends AccessibilityService {
                 diag.append(" - type ").append(w.getType()).append(' ')
                         .append(p == null ? "(no root)" : p);
                 GigApps.App app = watched(p);
+                if (app == null && p != null && w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION
+                        && (w.isActive() || w.isFocused()) && !getPackageName().contentEquals(p)) {
+                    otherApp = true;
+                }
                 if (app != null && (seen == null || seen == app)) {
                     seen = app;
                     int before = lines.size();
@@ -156,28 +199,53 @@ public class OfferReaderService extends AccessibilityService {
             }
         }
         if (seen == null) {
+            // Android can still call a gig app the active window after the driver went Home, and
+            // hand back a cached copy of its screen: read it fresh, and only if it's on screen.
             AccessibilityNodeInfo root = getRootInActiveWindow();
             GigApps.App app = root == null ? null : watched(root.getPackageName());
+            if (app != null && (!root.refresh() || !root.isVisibleToUser())) {
+                otherApp = true;
+                app = null;
+            }
             if (app != null) {
                 seen = app;
                 collect(root, lines, 0);
                 diag.append("active window: ").append(app.name).append(" → ").append(lines.size()).append(" lines\n");
             }
         }
-        if (lines.isEmpty() && !eventLines.isEmpty() && eventApp != null) {
-            lines.addAll(eventLines);
-            seen = eventApp;
-            diag.append("used event text → ").append(lines.size()).append(" lines\n");
+        // The latest event's own text, only while it's fresh (it's kept after the app goes away).
+        AccessibilityEvent ev = lastEvent;
+        GigApps.App evApp = ev == null || otherApp
+                || SystemClock.uptimeMillis() - ev.getEventTime() > EVENT_FRESH_MS ? null : watched(ev.getPackageName());
+        if (lines.isEmpty() && evApp != null) {
+            for (CharSequence t : ev.getText()) if (t != null && t.length() > 0) lines.add(t.toString());
+            if (ev.getContentDescription() != null) lines.add(ev.getContentDescription().toString());
+            collect(ev.getSource(), lines, 0);
+            if (!lines.isEmpty()) {
+                seen = evApp;
+                diag.append("used event text → ").append(lines.size()).append(" lines\n");
+            }
         }
-        if (seen == null) { scheduleHide(); return; }
+        if (seen == null) {
+            // Not readable: another app is in front, or system UI covers the gig app.
+            long after = otherApp ? HIDE_AFTER_GONE_MS : HIDE_WHEN_COVERED_MS;
+            main.post(() -> scheduleHide(after));
+            return;
+        }
         diag.insert(0, "app: " + seen.name + "\n");
 
         List<OfferParser.Offer> offers = OfferParser.parseAll(lines);
         saveDebug(diag, lines, offers);
+        GigApps.App app = seen;
+        main.post(() -> show(app, offers));
+    }
 
+    /** Main thread: shows the offers just read, minus the ones the driver closed. */
+    private void show(GigApps.App seen, List<OfferParser.Offer> offers) {
+        if (destroyed) return;
         if (offers.isEmpty()) {
-            // Empty reads happen all the time while an app redraws: only forget closed offers
-            // when no offer is read again for a few seconds.
+            // Empty reads happen all the time while an app redraws or a notification is up:
+            // only forget closed offers when no offer is read again for a while.
             if (!forgetQueued) { forgetQueued = true; main.postDelayed(forgetClosed, FORGET_CLOSED_MS); }
             scheduleHide();
             return;
@@ -193,18 +261,23 @@ public class OfferReaderService extends AccessibilityService {
         render(false);
     }
 
-    /** Adds offers seen for the first time to History, with the verdict they got now. */
+    /** Adds offers seen for the first time to History, with the verdict they got now (saved off the main thread). */
     private void record(List<OfferParser.Offer> offers) {
         List<OfferParser.Offer> fresh = new ArrayList<>();
         for (OfferParser.Offer o : offers) if (recorded.add(o.key())) fresh.add(o);
-        if (fresh.isEmpty()) return;
+        if (fresh.isEmpty() || work == null) return;
+        String pkg = offerApp.pkg;
+        work.post(() -> saveToHistory(fresh, pkg));
+    }
+
+    private void saveToHistory(List<OfferParser.Offer> fresh, String pkg) {
         Rules rules = Prefs.loadRules(this);
         List<History.Entry> history = Prefs.loadHistory(this);
         long now = System.currentTimeMillis();
         boolean changed = false;
         for (OfferParser.Offer o : fresh) {
             Verdict v = Verdict.of(o.payout, o.km, o.minutes, rules);
-            if (v != null) changed |= History.add(history, History.Entry.of(now, v, offerApp.pkg));
+            if (v != null) changed |= History.add(history, History.Entry.of(now, v, pkg));
         }
         if (changed) Prefs.saveHistory(this, history);
     }
@@ -234,11 +307,22 @@ public class OfferReaderService extends AccessibilityService {
                         .append(", ").append(Fmt.minutes(o.minutes));
             }
         }
+        // Only write when something changed: reads come several times a second.
+        String text = sb.toString(), res = result.toString();
+        String now = diagFree(text) + '\u0000' + res;
+        if (now.equals(lastDebug)) return;
+        lastDebug = now;
         Prefs.get(this).edit()
-                .putString(Prefs.KEY_LAST_TEXT, sb.toString())
-                .putString(Prefs.KEY_LAST_RESULT, result.toString())
+                .putString(Prefs.KEY_LAST_TEXT, text)
+                .putString(Prefs.KEY_LAST_RESULT, res)
                 .putLong(Prefs.KEY_LAST_TIME, System.currentTimeMillis())
                 .apply();
+    }
+
+    /** The read text without the window list, which changes with every notification. */
+    private static String diagFree(String text) {
+        int i = text.indexOf("---\n");
+        return i < 0 ? text : text.substring(i);
     }
 
     // ---------- bubble: one glass card per offer, stacked ----------
@@ -288,6 +372,8 @@ public class OfferReaderService extends AccessibilityService {
         shownKeys.addAll(keys);
         if (!stack.isAttachedToWindow()) {
             try { wm.addView(stack, lp); } catch (Exception ignored) { shownKeys.clear(); return; }
+            main.removeCallbacks(recheck);
+            main.postDelayed(recheck, RECHECK_MS);
         }
         main.removeCallbacks(hideIfGone);
         main.removeCallbacks(hideAnyway);
@@ -295,12 +381,22 @@ public class OfferReaderService extends AccessibilityService {
     }
 
     private void scheduleHide() {
+        scheduleHide(HIDE_AFTER_GONE_MS);
+    }
+
+    /**
+     * Hides the bubble once no offer has been read for {@code after} ms. Counted from the last
+     * offer read, so reads that keep coming (once a second while it's up) don't push it back.
+     */
+    private void scheduleHide(long after) {
         if (stack == null || !stack.isAttachedToWindow()) return;
+        hideAfter = after;
         main.removeCallbacks(hideIfGone);
-        main.postDelayed(hideIfGone, HIDE_AFTER_GONE_MS);
+        main.postDelayed(hideIfGone, Math.max(0, after - (SystemClock.uptimeMillis() - lastSeenOffer)));
     }
 
     private void hide() {
+        main.removeCallbacks(recheck);
         main.removeCallbacks(hideAnyway);
         main.removeCallbacks(hideIfGone);
         shownKeys.clear();
@@ -559,6 +655,10 @@ public class OfferReaderService extends AccessibilityService {
     @Override
     public void onDestroy() {
         Prefs.get(this).unregisterOnSharedPreferenceChangeListener(prefsListener);
+        destroyed = true;
+        main.removeCallbacksAndMessages(null);
+        if (workThread != null) workThread.quitSafely();
+        work = null;
         hide();
         super.onDestroy();
     }

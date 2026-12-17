@@ -4,6 +4,11 @@ All notable changes to Order Check are listed here. Versions follow [Semantic Ve
 
 ## [Unreleased]
 
+### Fixed
+- The bubble shows up faster. Order Check now reads the offer screen in the background, so it no longer holds up the bubble, or your taps on it, on busy screens like Uber's map.
+- A text or other notification no longer makes the bubble disappear while the offer is still on screen, and ✕ works while the notification is showing. A closed offer stays closed until it has been gone for 15 seconds.
+- The bubble now goes away within a couple of seconds when you switch to another app or go to the home screen. Before, it could stay up for 45 seconds.
+
 ## [0.0.2] - 2026-12-16
 
 If you have v0.0.1, uninstall it once before installing this version. v0.0.1 was signed with a test key, so Android won't update it in place. Your settings start fresh. From now on, new versions install over the old one.

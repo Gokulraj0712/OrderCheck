@@ -13,5 +13,5 @@
     android:canRetrieveWindowContent="true"
     android:isAccessibilityTool="true"
     android:description="@string/service_description"
-    android:notificationTimeout="250"
+    android:notificationTimeout="100"
     android:packageNames="com.ubercab.driver,com.lyft.android.driver,com.doordash.driverapp,com.instacart.shopper,ee.hopp.driver,com.delco.courier,com.walmart.sparkdriver,com.grubhub.driver" />
