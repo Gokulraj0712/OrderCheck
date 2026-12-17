@@ -139,6 +139,7 @@ See [Releases](https://github.com/Gokulraj0712/OrderCheck/releases) and [CHANGEL
 
 | Version | Date | Notes |
 |---|---|---|
+| [v0.0.3](https://github.com/Gokulraj0712/OrderCheck/releases/tag/v0.0.3) | 2026-12-16 | Faster bubble. Stays up and closes properly when a notification comes in, and goes away when you leave the app. |
 | [v0.0.2](https://github.com/Gokulraj0712/OrderCheck/releases/tag/v0.0.2) | 2026-12-16 | Lyft, DoorDash, Instacart, Hopp, Skip, Spark and Grubhub. History, Export, Settings, new bubble with stacked offers. Uninstall v0.0.1 first. |
 | [v0.0.1](https://github.com/Gokulraj0712/OrderCheck/releases/tag/v0.0.1) | 2026-12-01 | First public release. Uber Driver support. |
 

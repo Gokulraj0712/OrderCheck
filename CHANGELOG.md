@@ -4,6 +4,8 @@ All notable changes to Order Check are listed here. Versions follow [Semantic Ve
 
 ## [Unreleased]
 
+## [0.0.3] - 2026-12-16
+
 ### Fixed
 - The bubble shows up faster. Order Check now reads the offer screen in the background, so it no longer holds up the bubble, or your taps on it, on busy screens like Uber's map.
 - A text or other notification no longer makes the bubble disappear while the offer is still on screen, and ✕ works while the notification is showing. A closed offer stays closed until it has been gone for 15 seconds.
@@ -62,6 +64,7 @@ First public release.
 - Car screen to fine-tune fuel use (L/100 km)
 - Version number on the home screen, read from the build
 
-[Unreleased]: https://github.com/Gokulraj0712/OrderCheck/compare/v0.0.2...HEAD
+[Unreleased]: https://github.com/Gokulraj0712/OrderCheck/compare/v0.0.3...HEAD
+[0.0.3]: https://github.com/Gokulraj0712/OrderCheck/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/Gokulraj0712/OrderCheck/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/Gokulraj0712/OrderCheck/releases/tag/v0.0.1

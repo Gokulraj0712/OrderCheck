@@ -12,8 +12,8 @@ android {
         targetSdk 34
         // versionCode only ever goes up (Android refuses to install a lower one over a higher one).
         // versionName is what people see: v0.0.1 is the first public release.
-        versionCode 11
-        versionName '0.0.2'
+        versionCode 12
+        versionName '0.0.3'
     }
 
     // Release APKs are signed with the Order Check release key so each version installs
